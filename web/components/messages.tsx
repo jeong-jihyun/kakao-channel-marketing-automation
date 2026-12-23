@@ -26,7 +26,7 @@ export function Messages() {
   const [openId, setOpenId] = useState<string | null>(useSearchParams().get('id'));
   const n = (f: Filter) => messages.filter(match[f]).length;
   const list = messages.filter(match[filter]);
-  const MessageBadge = ({ m }: { m: Message }) => { const s = m.state === 'sent' ? null : lastSend(sends, m.id); return s && !(s.mode === 'test' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />; };
+  const MessageBadge = ({ m }: { m: Message }) => { const s = m.state === 'sent' ? null : lastSend(sends, m.id); return s && !(s.mode !== 'real' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />; };
   const open = list.find((m) => m.id === openId) ?? list[0] ?? null;
 
   return (

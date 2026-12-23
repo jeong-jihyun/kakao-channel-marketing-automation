@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { clearSample, restoreSample, saveStore, useAppData } from '@/lib/store';
 import type { Store } from '@/lib/types';
 import { Connect } from './connect';
+import { MyKakao } from './kakao';
 import { toast } from './toast';
 import { PageHead } from './ui';
 
@@ -30,6 +31,7 @@ export function My() {
       <div className="cols">
         <StoreForm key={JSON.stringify(data.store)} store={data.store} />
         <div className="stack">
+          <MyKakao />
           <Connect />
           <section className="panel" id="sample">
             <h2>{data.sample ? '예시 데이터를 보고 있어요' : '내 데이터를 쓰고 있어요'}</h2>

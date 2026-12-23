@@ -20,6 +20,7 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}): 
 
 const MESSAGES: Record<string, [number, string]> = {
   NOT_CONNECTED: [409, '발송 연결이 아직 없어요. 마이 화면에서 연결해 주세요'],
+  NO_KAKAO: [409, '내 카카오톡을 먼저 연결해 주세요'],
   CLOSED_TIME: [409, '카카오 광고는 아침 8시부터 저녁 8시 50분까지만 보낼 수 있어요'],
   PAST_TIME: [409, '이미 지난 시각이에요. 보낼 시각을 다시 골라 주세요'],
   TOO_FAR: [409, '1년 안의 날짜로 골라 주세요'],

@@ -1,0 +1,22 @@
+// 내 카카오톡으로 받기 화면. 앱은 KAKAO_CLIENT_ID=x KAKAO_CLIENT_SECRET=y 로 켠다. 카카오 화면은 열지 않고 주소만 본다.
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+const base = process.argv[2] ?? 'http://localhost:3000';
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const p = await b.newPage({ viewport: { width: 390, height: 844 } });
+const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+const see = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 6000 });
+const shot = (n) => process.env.SHOT && p.waitForTimeout(400).then(() => p.screenshot({ path: `${process.env.SHOT}/k${n}.png` }));
+await p.goto(`${base}/messages/send?id=s1`); await see('내 카카오톡으로 받아 보기'); await shot(1);
+const r = await p.request.get(`${base}/api/kakao?back=/messages/send?id=s1`, { maxRedirects: 0 });
+const to = new URL(r.headers().location);
+assert.equal(to.host, 'kauth.kakao.com'); assert.match(to.searchParams.get('scope'), /talk_message/); assert.match(to.searchParams.get('redirect_uri'), /\/api\/kakao\/callback$/);
+const bad = await p.request.get(`${base}/api/kakao/callback?code=1&state=wrong`, { maxRedirects: 0 }); assert.match(bad.headers().location, /\/messages\/send\?id=s1&kakao=fail$/);
+await p.request.get(`${base}/api/kakao?back=https://evil.example`, { maxRedirects: 0 });
+assert.match((await p.request.get(`${base}/api/kakao/callback?state=x`, { maxRedirects: 0 })).headers().location, /localhost:3000\/my\?kakao=fail$/);
+await p.goto(`${base}/messages/send?id=s1&kakao=denied`); await see('카카오 로그인을 취소했어요'); await p.waitForURL(/id=s1$/);
+await p.route('**/api/sends', async (q) => { if (q.request().method() !== 'GET') return q.continue(); const x = await q.fetch(); return q.fulfill({ json: { ...(await x.json()), kakao: true } }); });
+await p.goto(`${base}/messages/send?id=s1&kakao=ok`); await see('연결했어요'); await p.getByRole('button', { name: '지금 받기' }).waitFor(); await shot(2);
+await p.getByRole('button', { name: '지금 받기' }).click(); await see('내 카카오톡으로 보냈어요'); await shot(3);
+await p.goto(`${base}/my`); await see('연결 끊기'); await shot(4);
+assert.deepEqual(errors, []); await b.close(); console.log('카카오 화면 시험 통과');

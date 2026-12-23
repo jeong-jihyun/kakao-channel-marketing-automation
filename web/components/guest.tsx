@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { dateLabel, dayLabel, timeLabel } from '@/lib/format';
 
-export interface GuestPage { mode: 'test' | 'real'; kind: 'ad' | 'info'; title: string; body: string; shop: string; coupon: string | null; until: string }
+export interface GuestPage { mode: 'test' | 'me' | 'real'; kind: 'ad' | 'info'; title: string; body: string; shop: string; coupon: string | null; until: string }
 interface Taken { number: string; usedAt: string | null }
 
 /** 손님이 카카오톡에서 눌러 보는 화면. 받은 쿠폰은 이 휴대폰에서 다시 열어도 그대로 보인다. */
@@ -37,7 +37,7 @@ export function Guest({ code, page }: { code: string; page: GuestPage }) {
 
   return (
     <>
-      {page.mode === 'test' && <p className="note warn">시험으로 보낸 메시지예요. 실제 쿠폰이 아니에요.</p>}
+      {page.mode !== 'real' && <p className="note warn">시험으로 보낸 메시지예요. 실제 쿠폰이 아니에요.</p>}
       <p className="note">{page.kind === 'ad' && '(광고) '}{page.shop}</p>
       <h1>{page.title}</h1>
       <p className="guest-body">{page.body}</p>

@@ -1,13 +1,15 @@
 import { fail, failFrom, readToken, rpc, sameOrigin, withShop } from '@/lib/server';
+import { kakaoReady } from '@/lib/kakao';
 import { BODY_MAX, TITLE_MAX } from '@/lib/writing';
 
-const EMPTY = { connected: null, sends: [] };
+const EMPTY = { connected: null, kakao: false, sends: [] };
 
 export async function GET() {
   const token = await readToken();
-  if (!token) return Response.json(EMPTY);
-  try { return Response.json(await rpc('status', { p_token: token })); }
-  catch (e) { return (e as { code?: string }).code === 'NO_SHOP' ? Response.json(EMPTY) : failFrom(e); }
+  const kakaoOn = { kakaoReady: kakaoReady() };
+  if (!token) return Response.json({ ...EMPTY, ...kakaoOn });
+  try { return Response.json({ ...(await rpc<object>('status', { p_token: token })), ...kakaoOn }); }
+  catch (e) { return (e as { code?: string }).code === 'NO_SHOP' ? Response.json({ ...EMPTY, ...kakaoOn }) : failFrom(e); }
 }
 
 export async function POST(req: Request) {
@@ -15,7 +17,7 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => null);
   const text = (v: unknown, max: number) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
   const at = b?.sendAt ?? null;
-  if (!b || !text(b.messageId, 64) || !text(b.title, TITLE_MAX) || !text(b.body, BODY_MAX) || !['ad', 'info'].includes(b.kind) || !['test', 'real'].includes(b.mode) || (at !== null && (typeof at !== 'string' || Number.isNaN(Date.parse(at)))))
+  if (!b || !text(b.messageId, 64) || !text(b.title, TITLE_MAX) || !text(b.body, BODY_MAX) || !['ad', 'info'].includes(b.kind) || !['test', 'me', 'real'].includes(b.mode) || (at !== null && (typeof at !== 'string' || Number.isNaN(Date.parse(at)))))
     return fail(400, '보낼 내용이 맞지 않아요');
   if ((b.coupon != null && !text(b.coupon, 40)) || (b.couponDays != null && ![7, 14, 30].includes(b.couponDays))) return fail(400, '쿠폰 내용이 맞지 않아요');
   try {

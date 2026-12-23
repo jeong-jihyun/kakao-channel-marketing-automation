@@ -106,14 +106,14 @@ function Step({ m, first, today, future, sends }: { m: Message; first: boolean; 
   const booked = s && (s.status === 'scheduled' || s.status === 'sending') ? s : null;
   const when = !m.sendAt ? '날짜를 정하지 않았어요' : `${dayLabel(m.sendAt)} ${timeLabel(m.sendAt)}, ${future ? untilLabel(m.sendAt, today) : '지난 시각'}`;
   const [href, action] = booked ? ['send', '예약 보기'] : m.state === 'ready' ? ['send', '보내러 가기'] : ['check', '점검하기'];
-  const badge = s && !(s.mode === 'test' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />;
+  const badge = s && !(s.mode !== 'real' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />;
   if (!first) return <li><p className="slot">{when}</p><Link className="more" href={`/messages/${href}?id=${m.id}`}><b>{m.title}</b>{badge}</Link></li>;
   return (
     <li className="now">
       <p className="slot">{when}</p>
       <div className="box">
         <h2>{m.title}</h2>
-        <p>{booked ? (booked.mode === 'real' ? '이 시각에 저절로 나가요' : '이 시각에 시험 발송해요') : m.state === 'ready' ? '예약하면 이 시각에 저절로 나가요' : '점검을 마치면 예약할 수 있어요'}</p>
+        <p>{booked ? (booked.mode === 'real' ? '이 시각에 저절로 나가요' : booked.mode === 'me' ? '이 시각에 내 카카오톡으로 와요' : '이 시각에 시험 발송해요') : m.state === 'ready' ? '예약하면 이 시각에 저절로 나가요' : '점검을 마치면 예약할 수 있어요'}</p>
         <div className="actions"><Link href={`/messages/${href}?id=${m.id}`} className="btn">{action}</Link></div>
       </div>
     </li>

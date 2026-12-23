@@ -20,7 +20,7 @@ export function Results() {
   const sent = sentWithin(withCoupons(messages, sends), kstDate(new Date()), period === 'all' ? null : Number(period));
   const sum = summarize(sent);
   const top = Math.max(1, ...sent.map((m) => m.result?.sales ?? 0));
-  const tests = sends.filter((s) => s.mode === 'test' && s.status === 'sent' && s.coupon).slice(0, 5);
+  const tests = sends.filter((s) => s.mode !== 'real' && s.status === 'sent' && s.coupon).slice(0, 5);
 
   return (
     <>

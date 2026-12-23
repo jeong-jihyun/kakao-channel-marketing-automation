@@ -4,10 +4,12 @@ import { markSent } from './store.ts';
 import type { Message } from './types.ts';
 
 export type SendStatus = 'scheduled' | 'sending' | 'sent' | 'failed' | 'unknown' | 'cancelled';
-export interface Send { id: string; message_id: string; mode: 'test' | 'real'; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string; code: string; coupon: string | null; taken: number; used: number; sales: number }
-export interface SendData { connected: string | null; sends: Send[]; ready: boolean }
+/** test: 앱 안에서만, me: 내 카카오톡으로, real: 채널 친구에게 */
+export type Mode = 'test' | 'me' | 'real';
+export interface Send { id: string; message_id: string; mode: Mode; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string; code: string; coupon: string | null; taken: number; used: number; sales: number }
+export interface SendData { connected: string | null; kakao: boolean; kakaoReady: boolean; sends: Send[]; ready: boolean }
 
-const START: SendData = { connected: null, sends: [], ready: false };
+const START: SendData = { connected: null, kakao: false, kakaoReady: false, sends: [], ready: false };
 let data = START;
 const listeners = new Set<() => void>();
 const set = (d: SendData) => { data = d; listeners.forEach((l) => l()); };
@@ -50,7 +52,7 @@ async function ask(url: string, init: RequestInit): Promise<string | null> {
   } catch { return '인터넷 연결을 확인하고 다시 해 주세요'; }
 }
 /** 모두 성공하면 null, 아니면 보여 줄 말을 돌려준다. */
-export const schedule = (m: Message, mode: 'test' | 'real', sendAt: string | null, shopName: string) =>
+export const schedule = (m: Message, mode: Mode, sendAt: string | null, shopName: string) =>
   ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt, shopName, coupon: m.coupon ?? null, couponDays: m.couponDays ?? 14 }) });
 export const useCoupon = (number: string, amount: number) => ask('/api/coupon', { method: 'POST', body: JSON.stringify({ number, amount }) });
 export const undoCoupon = (number: string) => ask(`/api/coupon?number=${number}`, { method: 'DELETE' });
@@ -69,4 +71,5 @@ export function withCoupons(messages: Message[], sends: Send[]): Message[] {
 }
 export const cancelSend = (id: string) => ask(`/api/sends?id=${id}`, { method: 'DELETE' });
 export const connect = (keys: { accessKey: string; secretKey: string; senderKey: string }) => ask('/api/connection', { method: 'PUT', body: JSON.stringify(keys) });
+export const kakaoOff = () => ask('/api/kakao', { method: 'DELETE' });
 export const disconnect = () => ask('/api/connection', { method: 'DELETE' });
