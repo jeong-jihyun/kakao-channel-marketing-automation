@@ -1,1 +1,1 @@
-{"base":"http://localhost:3000","pages":["/","/messages","/messages/write","/messages/check?id=s2","/messages/send?id=s1","/consent","/results","/my"],"sizes":[[320,640],[390,844],[884,1104],[1440,900]],"outDir":"layout-check"}
+{"base":"http://localhost:3000","pages":["/","/messages","/messages/write","/messages/check?id=s2","/messages/send?id=s1","/consent","/results","/my"],"sizes":[[320,640],[390,844],[768,1024],[884,1104],[1440,900]],"outDir":"layout-check"}

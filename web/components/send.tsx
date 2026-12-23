@@ -60,13 +60,11 @@ function Waiting({ s }: { s: Send }) {
   const due = Date.parse(s.send_at) <= Date.now();
   const cancel = async () => { setBusy(true); const e = await cancelSend(s.id); setBusy(false); toast(e ?? '예약을 취소했어요'); };
   return (
-    <section className="next" aria-label="예약된 발송" aria-live="polite">
-      <div className="next-in">
-        <p className="next-when">{when(s.send_at)}<span>{untilLabel(s.send_at, kstDate(new Date()))}</span></p>
-        <h2>{s.status === 'sending' ? '지금 보내고 있어요' : due ? '곧 나가요. 1분 안에 보내요' : test ? '이 시각에 시험 발송해요' : '이 시각에 저절로 나가요'}</h2>
-        <p className="next-to">{test ? '시험이라 손님에게는 가지 않아요' : '채널 친구 전체에게 보내요. 앱을 꺼도 나가요'}</p>
-        <div className="next-foot"><span />{s.status === 'scheduled' && <button type="button" className="btn invert" disabled={busy} onClick={cancel}>예약 취소</button>}</div>
-      </div>
+    <section className="box" aria-label="예약된 발송" aria-live="polite">
+      <p className="slot">{when(s.send_at)}, {untilLabel(s.send_at, kstDate(new Date()))}</p>
+      <h2>{s.status === 'sending' ? '지금 보내고 있어요' : due ? '곧 나가요. 1분 안에 보내요' : test ? '이 시각에 시험 발송해요' : '이 시각에 저절로 나가요'}</h2>
+      <p>{test ? '시험이라 손님에게는 가지 않아요' : '채널 친구 전체에게 보내요. 앱을 꺼도 나가요'}</p>
+      {s.status === 'scheduled' && <div className="actions"><button type="button" className="btn light" disabled={busy} onClick={cancel}>예약 취소</button></div>}
     </section>
   );
 }
@@ -86,7 +84,7 @@ function Ready({ m, data, connected }: { m: Message; data: AppData; connected: s
   };
   return (
     <>
-      <section className="panel">
+      <section className="box">
         <h2>자동으로 보내기</h2>
         <p>{when(m.sendAt!)}에 채널 친구 전체에게 저절로 나가요. 앱을 꺼도 괜찮아요.</p>
         {connected ? ask ? (

@@ -15,18 +15,19 @@ export function Write() {
   const q = useSearchParams();
   const id = q.get('id');
   const copy = q.get('copy');
-  return <Editor key={`${id}|${copy}`} id={id} copy={copy} />;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(q.get('date') ?? '') ? q.get('date')! : '';
+  return <Editor key={`${id}|${copy}|${date}`} id={id} copy={copy} date={date} />;
 }
 
 const back = <Link href="/messages" className="back"><ChevronLeft size={20} aria-hidden />메시지 목록</Link>;
 
-function Editor({ id, copy }: { id: string | null; copy: string | null }) {
+function Editor({ id, copy, date }: { id: string | null; copy: string | null; date: string }) {
   const data = useAppData()!;
   const router = useRouter();
   const locked = activeSend(useSends(), id ?? '');
   const source = data.messages.find((m) => m.id === (id ?? copy));
-  const draftKey = id ? `edit:${id}` : copy ? `copy:${copy}` : 'new';
-  const start: Form = source ? { ...toForm(source), ...(copy ? { date: '', time: '', name: `${source.name} 복사본` } : {}) } : emptyForm;
+  const draftKey = id ? `edit:${id}` : copy ? `copy:${copy}` : `new${date}`;
+  const start: Form = source ? { ...toForm(source), ...(copy ? { date: '', time: '', name: `${source.name} 복사본` } : {}) } : { ...emptyForm, date };
 
   const [kept] = useState(() => loadWriting<Form>(draftKey));
   const [form, setForm] = useState<Form>(kept ?? start);

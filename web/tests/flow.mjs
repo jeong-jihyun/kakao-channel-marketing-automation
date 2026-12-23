@@ -16,7 +16,7 @@ await p.route('**/api/sends**', async (r) => {
 await p.route('**/api/connection', (r) => { db.connected = r.request().method() === 'PUT' ? 'abcd' : null; return r.fulfill({ json: { ok: true } }); });
 const finish = (status, error = null) => { Object.assign(db.sends[0], { status, error, finished_at: new Date().toISOString() }); };
 const see = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 4000 });
-await p.goto(base); await see('확인할 일이 3개');
+await p.goto(base); await see('확인할 일 3');
 await see('11:30'); // 기기 시간대가 달라도 한국 시각
 await p.getByRole('link', { name: '자동 발송 예약' }).click(); await see('오전 11시 30분부터'); await see('발송 업체를 한 번 연결');
 await p.getByRole('button', { name: '지금 시험하기' }).click(); await see('1분 안에 보내요'); finish('sent'); await p.getByText('시험 발송 성공').waitFor({ timeout: 9000 });
