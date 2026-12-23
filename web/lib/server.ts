@@ -27,6 +27,10 @@ const MESSAGES: Record<string, [number, string]> = {
   ALREADY: [409, '이미 예약된 메시지예요'],
   HAS_SCHEDULED: [409, '예약된 발송이 있어요. 예약을 먼저 취소해 주세요'],
   BUSY: [429, '지금은 이용이 많아요. 잠시 뒤에 다시 해 주세요'],
+  NO_COUPON: [404, '이 번호의 쿠폰이 없어요. 번호를 다시 확인해 주세요'],
+  USED: [409, '이미 쓴 쿠폰이에요'],
+  EXPIRED: [409, '쓸 수 있는 날이 지난 쿠폰이에요'],
+  SOLD_OUT: [409, '지금은 쿠폰을 더 받을 수 없어요'],
   NO_SHOP: [401, '가게 정보를 찾지 못했어요. 새로고침해 주세요'],
 };
 export const fail = (status: number, message: string, code = 'ERROR') => Response.json({ error: { code, message } }, { status });

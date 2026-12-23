@@ -2,10 +2,13 @@ import type { Message, MessageKind, Template } from './types.ts';
 
 export const TITLE_MAX = 40;
 export const BODY_MAX = 950; // 제목과 합쳐 카카오 한도 1,000자를 넘지 않게
+export const COUPON_MAX = 40;
+export const LINK_ROOM = 70; // 쿠폰 주소가 붙을 자리
+export const COUPON_DAYS = [7, 14, 30];
 export const TARGETS = ['채널 친구 전체', '최근 방문한 손님'];
 
-export interface Form { name: string; kind: MessageKind; title: string; body: string; target: string; date: string; time: string }
-export const emptyForm: Form = { name: '', kind: 'ad', title: '', body: '', target: '', date: '', time: '' };
+export interface Form { name: string; kind: MessageKind; title: string; body: string; target: string; date: string; time: string; coupon: string; couponDays: number }
+export const emptyForm: Form = { name: '', kind: 'ad', title: '', body: '', target: '', date: '', time: '', coupon: '', couponDays: 14 };
 
 /** 처음부터 들어 있는 예시 문구. {가게} 는 가게 이름으로 바뀐다. */
 export const TEMPLATES: Template[] = [
@@ -30,13 +33,15 @@ export function adWords(text: string): string[] {
   return [...new Set(found.map((w) => w.replace(/\s/g, '')))];
 }
 
-export type FormErrors = Partial<Record<'title' | 'body' | 'when', string>>;
+export type FormErrors = Partial<Record<'title' | 'body' | 'coupon' | 'when', string>>;
 export function checkForm(f: Form, now: Date): FormErrors {
   const e: FormErrors = {};
   if (!f.title.trim()) e.title = '제목을 적어 주세요';
   else if (f.title.trim().length > TITLE_MAX) e.title = `제목은 ${TITLE_MAX}자 이내로 적어 주세요`;
   if (!f.body.trim()) e.body = '내용을 적어 주세요';
   else if (f.body.trim().length > BODY_MAX) e.body = `내용은 ${BODY_MAX.toLocaleString('ko-KR')}자 이내로 적어 주세요`;
+  else if (f.coupon.trim() && f.body.trim().length > BODY_MAX - LINK_ROOM) e.body = `쿠폰을 넣으면 내용은 ${BODY_MAX - LINK_ROOM}자 이내로 적어 주세요`;
+  if (f.coupon.trim().length > COUPON_MAX) e.coupon = `쿠폰 혜택은 ${COUPON_MAX}자 이내로 적어 주세요`;
   if (!!f.date !== !!f.time) e.when = f.date ? '보낼 시각도 골라 주세요' : '보낼 날짜도 골라 주세요';
   else if (f.date && !(Date.parse(toIso(f)!) > now.getTime())) e.when = '지금보다 뒤의 날짜와 시각을 골라 주세요';
   return e;
@@ -45,7 +50,7 @@ export const toIso = (f: Pick<Form, 'date' | 'time'>) => (f.date && f.time ? `${
 
 export function toForm(m: Message): Form {
   const local = m.sendAt ? new Date(Date.parse(m.sendAt) + 9 * 3600_000).toISOString() : '';
-  return { name: m.name, kind: m.kind, title: m.title, body: m.body, target: m.target === NO_TARGET ? '' : m.target, date: local.slice(0, 10), time: local.slice(11, 16) };
+  return { name: m.name, kind: m.kind, title: m.title, body: m.body, target: m.target === NO_TARGET ? '' : m.target, date: local.slice(0, 10), time: local.slice(11, 16), coupon: m.coupon ?? '', couponDays: m.couponDays ?? 14 };
 }
 export const NO_TARGET = '아직 정하지 않음';
 
@@ -54,6 +59,7 @@ export function toMessage(f: Form, id: string, now: Date): Message {
   return {
     id, kind: f.kind, name: f.name.trim() || f.title.trim(), title: f.title.trim(), body: f.body.trim(),
     target: f.target.trim() || NO_TARGET, sendAt: toIso(f), state: 'draft', updatedAt: now.toISOString(), missing: [], result: null,
+    ...(f.coupon.trim() ? { coupon: f.coupon.trim(), couponDays: f.couponDays } : {}),
   };
 }
 

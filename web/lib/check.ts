@@ -47,7 +47,7 @@ const ADULT = /주류|맥주|와인|소주|막걸리|위스키|하이볼|전자�
 
 export function runCheck(m: Message, ctx: { store: Store; consents: ConsentBatch[]; messages: Message[]; now: Date }): Item[] {
   const { store, consents, messages, now } = ctx;
-  const text = `${m.title}\n${m.body}`;
+  const text = `${m.title}\n${m.body}${m.coupon ? `\n쿠폰 ${m.coupon}` : ''}`;
   const ad = m.kind === 'ad';
   const items: Item[] = [];
   const add = (id: ItemId, status: Status, label: string, detail: string) => items.push({ id, status, label, detail });

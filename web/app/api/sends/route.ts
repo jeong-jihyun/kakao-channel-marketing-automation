@@ -17,8 +17,9 @@ export async function POST(req: Request) {
   const at = b?.sendAt ?? null;
   if (!b || !text(b.messageId, 64) || !text(b.title, TITLE_MAX) || !text(b.body, BODY_MAX) || !['ad', 'info'].includes(b.kind) || !['test', 'real'].includes(b.mode) || (at !== null && (typeof at !== 'string' || Number.isNaN(Date.parse(at)))))
     return fail(400, '보낼 내용이 맞지 않아요');
+  if ((b.coupon != null && !text(b.coupon, 40)) || (b.couponDays != null && ![7, 14, 30].includes(b.couponDays))) return fail(400, '쿠폰 내용이 맞지 않아요');
   try {
-    const id = await withShop((t) => rpc<string>('schedule', { p_token: t, p_message_id: b.messageId, p_mode: b.mode, p_kind: b.kind, p_title: b.title.trim(), p_body: b.body.trim(), p_send_at: at }));
+    const id = await withShop((t) => rpc<string>('book', { p_token: t, p_message_id: b.messageId, p_mode: b.mode, p_kind: b.kind, p_title: b.title.trim(), p_body: b.body.trim(), p_send_at: at, p_shop_name: String(b.shopName ?? '').slice(0, 40), p_coupon: b.coupon ?? null, p_days: b.couponDays ?? 14 }));
     return Response.json({ id });
   } catch (e) { return failFrom(e); }
 }

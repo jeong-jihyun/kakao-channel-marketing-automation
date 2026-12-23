@@ -1,7 +1,7 @@
 // 샌드고(카카오 공식 딜러) v2 API. 규격은 @sendgo/node 1.6.0 소스에서 확인했다.
 // 채널 친구 전체에게 보내므로(targeting F) 손님 전화번호가 필요 없다.
 export interface SendgoKeys { accessKey: string; secretKey: string; senderKey: string }
-export interface Outgoing { id: string; kind: 'ad' | 'info'; title: string; body: string }
+export interface Outgoing { id: string; kind: 'ad' | 'info'; title: string; body: string; code?: string | null }
 export type SendResult = { status: 'sent' | 'failed' | 'unknown'; providerId: string | null; error: string | null };
 
 const BASE = 'https://api.sendgo.io/api/v2';
@@ -24,7 +24,7 @@ export async function getToken(k: SendgoKeys, f: Fetch = fetch): Promise<string>
   return t;
 }
 
-export const contentOf = (m: Pick<Outgoing, 'title' | 'body'>) => `${m.title}\n\n${m.body}`;
+export const contentOf = (m: Pick<Outgoing, 'title' | 'body' | 'code'>) => `${m.title}\n\n${m.body}${m.code ? `\n\n쿠폰 받기: https://dangoltalk.vercel.app/c/${m.code}` : ''}`;
 
 /** 발송 요청을 보내기 전에 난 오류는 '실패', 보낸 뒤 답을 못 받으면 '모름'. 모르는 것은 다시 보내지 않는다. */
 export async function broadcast(k: SendgoKeys, m: Outgoing, f: Fetch = fetch): Promise<SendResult> {

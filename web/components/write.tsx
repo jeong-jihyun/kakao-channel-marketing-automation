@@ -7,7 +7,7 @@ import { kstDate } from '@/lib/core';
 import { activeSend, useSends } from '@/lib/sends';
 import { keepWriting, loadWriting, removeTemplate, saveMessage, saveTemplate, useAppData } from '@/lib/store';
 import type { Template } from '@/lib/types';
-import { BODY_MAX, TARGETS, TEMPLATES, TITLE_MAX, adWords, blanks, checkForm, emptyForm, fillStore, toForm, toMessage, type Form, type FormErrors } from '@/lib/writing';
+import { BODY_MAX, COUPON_DAYS, COUPON_MAX, TARGETS, TEMPLATES, TITLE_MAX, adWords, blanks, checkForm, emptyForm, fillStore, toForm, toMessage, type Form, type FormErrors } from '@/lib/writing';
 import { toast } from './toast';
 import { Empty, PageHead, Segment } from './ui';
 
@@ -30,7 +30,7 @@ function Editor({ id, copy, date }: { id: string | null; copy: string | null; da
   const start: Form = source ? { ...toForm(source), ...(copy ? { date: '', time: '', name: `${source.name} 복사본` } : {}) } : { ...emptyForm, date };
 
   const [kept] = useState(() => loadWriting<Form>(draftKey));
-  const [form, setForm] = useState<Form>(kept ?? start);
+  const [form, setForm] = useState<Form>({ ...emptyForm, ...(kept ?? start) });
   const [restored, setRestored] = useState(kept !== null);
   const [errors, setErrors] = useState<FormErrors>({});
   const [custom, setCustom] = useState(form.target !== '' && !TARGETS.includes(form.target));
@@ -46,7 +46,7 @@ function Editor({ id, copy, date }: { id: string | null; copy: string | null; da
 
   if (locked) return <>{back}<Empty title="예약된 메시지예요">고치려면 먼저 예약을 취소해 주세요. <Link className="link" href={`/messages/send?id=${id}`}>예약 보기</Link></Empty></>;
 
-  const text = `${form.title}\n${form.body}`;
+  const text = `${form.title}\n${form.body}${form.coupon.trim() ? `\n쿠폰 ${form.coupon}` : ''}`;
   const left = blanks(text);
   const adLike = form.kind === 'info' ? adWords(text) : [];
 
@@ -110,6 +110,14 @@ function Editor({ id, copy, date }: { id: string | null; copy: string | null; da
           {left.length > 0 && <p className="note warn">채울 곳이 남았어요: {left.join(' ')}</p>}
           {adLike.length > 0 && <p className="note warn">{adLike.join(', ')} 같은 말이 있으면 광고로 봐야 할 수 있어요.
             <button type="button" onClick={() => set({ kind: 'ad' })}>광고로 바꾸기</button></p>}
+
+          <div className="field">
+            <label htmlFor="w-coupon">쿠폰 혜택</label>
+            <input id="w-coupon" maxLength={COUPON_MAX} placeholder="예: 아메리카노 한 잔 무료" value={form.coupon} aria-invalid={!!errors.coupon} aria-describedby="w-coupon-h" onChange={(e) => set({ coupon: e.target.value })} />
+            <small id="w-coupon-h" className={errors.coupon ? 'err' : undefined}>{errors.coupon ?? '적으면 손님마다 번호가 다른 쿠폰을 받아요. 비워 두면 쿠폰 없이 보내요'}</small>
+            {form.coupon.trim() && <div className="choice" role="group" aria-label="쿠폰을 쓸 수 있는 기간" style={{ marginTop: 10 }}>
+              {COUPON_DAYS.map((d) => <button key={d} type="button" aria-pressed={form.couponDays === d} onClick={() => set({ couponDays: d })}>{d}일 동안</button>)}</div>}
+          </div>
 
           <fieldset className="field">
             <legend>누구에게 보내나요?</legend>

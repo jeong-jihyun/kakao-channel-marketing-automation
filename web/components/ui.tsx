@@ -2,7 +2,6 @@
 import { CircleAlert, CircleCheck, CircleHelp, Clock, PencilLine, Send } from 'lucide-react';
 import type { ConsentStatus } from '@/lib/core';
 import type { MessageState } from '@/lib/types';
-import { toast } from './toast';
 
 type Tone = 'ok' | 'warn' | 'bad' | 'plain' | 'sent';
 const ICONS = { ok: CircleCheck, warn: Clock, bad: CircleAlert, plain: PencilLine, sent: Send };
@@ -43,6 +42,3 @@ export function Segment<T extends string>({ label, value, options, onChange }: {
     </div>
   );
 }
-
-/** 아직 만들지 않은 기능은 눌렀을 때 몇 단계에서 열리는지 알려 준다. */
-export const later = (what: string, stage: number) => () => toast(`${what}: ${stage}단계에서 열려요`);

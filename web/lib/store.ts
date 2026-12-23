@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { kstDate } from './core.ts';
 import { emptyStore, makeSample, sampleStore } from './sample.ts';
-import type { AppData, Message, Store, Template } from './types.ts';
+import type { AppData, ConsentBatch, Message, Store, Template } from './types.ts';
 
 const KEY = 'dangoltalk.v1';
 let data: AppData | null = null;
@@ -73,6 +73,19 @@ export function removeMessage(id: string): () => void {
     if (!gone || read().messages.some((m) => m.id === id)) return;
     commit({ ...read(), messages: read().messages.toSpliced(at, 0, gone) });
   };
+}
+
+export function saveConsent(c: ConsentBatch): boolean {
+  const d = read();
+  const { sample: _, ...mine } = c;
+  const has = d.consents.some((x) => x.id === c.id);
+  return commit({ ...d, touched: true, consents: has ? d.consents.map((x) => (x.id === c.id ? mine : x)) : [mine, ...d.consents] });
+}
+export function removeConsent(id: string): () => void {
+  const at = read().consents.findIndex((c) => c.id === id);
+  const gone = read().consents[at];
+  commit({ ...read(), touched: true, consents: read().consents.filter((c) => c.id !== id) });
+  return () => { if (gone && !read().consents.some((c) => c.id === id)) commit({ ...read(), consents: read().consents.toSpliced(at, 0, gone) }); };
 }
 
 export const saveTemplate = (t: Template) => commit({ ...read(), templates: [t, ...read().templates] });

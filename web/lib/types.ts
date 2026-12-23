@@ -24,6 +24,8 @@ export interface Message {
   /** 점검에서 사장님이 직접 확인한 것. 글을 고치면 사라져서 다시 확인한다 */
   check?: { consent?: boolean; notAd?: boolean };
   people?: number | null; // 보낼 사람 수 (예상 비용 계산용)
+  coupon?: string; // 쿠폰 혜택. 비어 있으면 쿠폰 없는 메시지
+  couponDays?: number; // 보낸 날부터 쓸 수 있는 날 수
   sample?: boolean; // 예시 그대로인 것. 고치면 사라져 내 메시지가 된다
 }
 

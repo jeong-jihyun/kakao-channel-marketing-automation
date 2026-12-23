@@ -16,6 +16,7 @@ const TABS = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const data = useAppData();
+  if (path.startsWith('/c/')) return <main id="main" className="guest">{children}</main>; // 손님이 보는 화면에는 메뉴가 없다
   return (
     <div className="shell">
       <a className="skip" href="#main">본문으로 건너뛰기</a>

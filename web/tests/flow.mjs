@@ -9,7 +9,7 @@ const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('conso
 const db = { connected: null, sends: [] };
 await p.route('**/api/sends**', async (r) => {
   const q = r.request();
-  if (q.method() === 'POST') { const b = q.postDataJSON(); if (b.mode === 'real' && !db.connected) return r.fulfill({ status: 409, json: { error: { message: '발송 연결이 아직 없어요' } } }); db.sends.unshift({ id: String(db.sends.length + 1), message_id: b.messageId, mode: b.mode, title: b.title, send_at: b.sendAt ?? new Date().toISOString(), status: 'scheduled', error: null, finished_at: null, created_at: '' }); return r.fulfill({ json: { id: '1' } }); }
+  if (q.method() === 'POST') { const b = q.postDataJSON(); if (b.mode === 'real' && !db.connected) return r.fulfill({ status: 409, json: { error: { message: '발송 연결이 아직 없어요' } } }); db.sends.unshift({ id: String(db.sends.length + 1), message_id: b.messageId, mode: b.mode, title: b.title, send_at: b.sendAt ?? new Date().toISOString(), status: 'scheduled', error: null, finished_at: null, created_at: '', code: 'abcdefabcdef', coupon: b.coupon, taken: 0, used: 0, sales: 0 }); return r.fulfill({ json: { id: '1' } }); }
   if (q.method() === 'DELETE') { const id = new URL(q.url()).searchParams.get('id'); db.sends.find((x) => x.id === id).status = 'cancelled'; return r.fulfill({ json: { ok: true } }); }
   return r.fulfill({ json: db });
 });
@@ -18,8 +18,8 @@ const finish = (status, error = null) => { Object.assign(db.sends[0], { status, 
 const see = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 4000 });
 await p.goto(base); await see('확인할 일 3');
 await see('11:30'); // 기기 시간대가 달라도 한국 시각
-await p.getByRole('link', { name: '자동 발송 예약' }).click(); await see('오전 11시 30분부터'); await see('발송 업체를 한 번 연결');
-await p.getByRole('button', { name: '지금 시험하기' }).click(); await see('1분 안에 보내요'); finish('sent'); await p.getByText('시험 발송 성공').waitFor({ timeout: 9000 });
+await p.getByRole('link', { name: '보내러 가기' }).click(); await see('오전 11시 30분부터'); await see('발송 업체를 한 번 연결'); await see('쿠폰: 소금빵 두 개');
+await p.getByRole('button', { name: '지금 시험하기' }).click(); await see('1분 안에 보내요'); finish('sent'); await p.getByText('손님이 되어 쿠폰을').waitFor({ timeout: 9000 });
 await p.getByRole('link', { name: '메시지 목록' }).click();
 await p.getByRole('button', { name: /^보냄/ }).first().click();
 assert.equal(await p.locator('.rows > li').count(), 3);
@@ -60,20 +60,26 @@ await p.reload(); await see('수요일에 오시면');
 await p.getByRole('link', { name: '고치기' }).filter({ visible: true }).click(); await p.getByLabel('제목').fill('수요일에 만나요'); await p.getByRole('button', { name: '저장만 하기' }).click(); await see('수요일에 만나요');
 await p.getByRole('button', { name: '지우기' }).filter({ visible: true }).click(); await see('메시지를 지웠어요'); assert.equal(await p.locator('.rows > li').count(), 6);
 await p.getByRole('button', { name: '되돌리기' }).click(); assert.equal(await p.locator('.rows > li').count(), 7);
-await p.getByRole('link', { name: '성과' }).click(); await see('1,500,000원');
+await p.getByRole('link', { name: '성과', exact: true }).click(); await see('1,500,000원');
+await p.getByRole('button', { name: '결과 고치기 비 오는 날 커피 할인' }).click(); await p.getByLabel('쓴 쿠폰 수').fill('9999'); await p.getByRole('button', { name: '저장하기' }).click(); await see('보낸 수보다 많아요');
+await p.getByLabel('쓴 쿠폰 수').fill('40'); await p.getByRole('button', { name: '저장하기' }).click(); await see('쿠폰 40장');
 await p.getByRole('button', { name: '전체' }).click(); await see('2,604,000원'); await see('데이터 없음');
 await p.getByRole('link', { name: '동의·대상' }).click(); await see('360명');
 await p.getByRole('button', { name: /확인할 것/ }).click(); assert.equal(await p.locator('.cards > li').count(), 2);
+await p.getByRole('button', { name: '동의 기록 추가' }).click(); await p.getByRole('button', { name: '저장하기' }).click(); await see('무엇으로 받은 동의인지');
+await p.getByLabel('무엇으로 받은 동의인가요?').fill('행사 동의'); await p.getByLabel('사람 수').fill('10'); await p.getByRole('button', { name: '저장하기' }).click(); await see('370명');
+await p.getByRole('button', { name: '오늘 다시 확인했어요' }).click(); assert.equal(await p.locator('.cards > li').count(), 1);
+await p.getByRole('button', { name: /전체/ }).click(); await p.getByRole('button', { name: '지우기 행사 동의' }).click(); await see('360명');
 await p.getByRole('link', { name: '마이', exact: true }).click();
 await p.getByLabel('보내는 사람 연락처').fill('12'); await p.getByRole('button', { name: '저장하기' }).click(); await see('숫자 8~12자리');
 await p.getByLabel('보내는 사람 연락처').fill('02-000-0000'); await p.getByLabel('보내는 사람 이름').fill('단골빵집'); await p.getByRole('button', { name: '저장하기' }).click(); await see('저장했어요');
 await p.reload(); await see('가게 정보'); assert.equal(await p.getByLabel('보내는 사람 연락처').inputValue(), '02-000-0000');
 await p.getByRole('button', { name: '예시 지우고 시작하기' }).click(); await see('내 데이터를 쓰고 있어요');
-for (const [tab, text] of [['홈', '수요일에 만나요'], ['메시지', '화요일은 쉬어요'], ['동의·대상', '동의 기록이 없어요'], ['성과', '보낸 메시지가 없어요']]) {
+for (const [tab, text] of [['홈', '수요일에 만나요'], ['메시지', '화요일은 쉬어요'], ['동의·대상', '계산대 QR로'], ['성과', '비 오는 날 커피']]) {
   await p.getByRole('navigation').getByRole('link', { name: tab, exact: true }).click(); await see(text);
   if (process.env.SHOT) await p.screenshot({ path: `layout-check/empty-${tab}.png` });
 }
-await p.reload(); await see('보낸 메시지가 없어요');
+await p.reload(); await see('비 오는 날 커피');
 await p.goto(base + '/my'); await p.getByRole('button', { name: '예시 다시 보기' }).click(); await see('예시 데이터를 보고 있어요');
 assert.deepEqual(errors, []);
 await b.close(); console.log('흐름 시험 통과');

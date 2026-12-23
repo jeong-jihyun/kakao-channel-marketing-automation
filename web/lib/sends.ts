@@ -4,7 +4,7 @@ import { markSent } from './store.ts';
 import type { Message } from './types.ts';
 
 export type SendStatus = 'scheduled' | 'sending' | 'sent' | 'failed' | 'unknown' | 'cancelled';
-export interface Send { id: string; message_id: string; mode: 'test' | 'real'; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string }
+export interface Send { id: string; message_id: string; mode: 'test' | 'real'; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string; code: string; coupon: string | null; taken: number; used: number; sales: number }
 export interface SendData { connected: string | null; sends: Send[]; ready: boolean }
 
 const START: SendData = { connected: null, sends: [], ready: false };
@@ -50,8 +50,22 @@ async function ask(url: string, init: RequestInit): Promise<string | null> {
   } catch { return '인터넷 연결을 확인하고 다시 해 주세요'; }
 }
 /** 모두 성공하면 null, 아니면 보여 줄 말을 돌려준다. */
-export const schedule = (m: Message, mode: 'test' | 'real', sendAt: string | null) =>
-  ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt }) });
+export const schedule = (m: Message, mode: 'test' | 'real', sendAt: string | null, shopName: string) =>
+  ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt, shopName, coupon: m.coupon ?? null, couponDays: m.couponDays ?? 14 }) });
+export const useCoupon = (number: string, amount: number) => ask('/api/coupon', { method: 'POST', body: JSON.stringify({ number, amount }) });
+export const undoCoupon = (number: string) => ask(`/api/coupon?number=${number}`, { method: 'DELETE' });
+export const doneSend = (d: SendData, id: string) => d.sends.find((s) => s.message_id === id && s.status === 'sent') ?? null;
+
+/** 가게에서 처리한 쿠폰을 성과에 더한다. 사장님이 직접 적은 값이 있으면 그 값이 먼저다. */
+export function withCoupons(messages: Message[], sends: Send[]): Message[] {
+  return messages.map((m) => {
+    const s = m.state === 'sent' ? sends.find((x) => x.message_id === m.id && x.mode === 'real' && x.status === 'sent' && x.coupon) : null;
+    if (!s) return m;
+    const r = m.result;
+    const typed = r?.coupons != null || r?.sales != null;
+    return { ...m, result: { delivered: r?.delivered ?? null, coupons: r?.coupons ?? s.used, sales: r?.sales ?? s.sales, source: typed ? r!.source : '가게에서 처리한 쿠폰 번호' } };
+  });
+}
 export const cancelSend = (id: string) => ask(`/api/sends?id=${id}`, { method: 'DELETE' });
 export const connect = (keys: { accessKey: string; secretKey: string; senderKey: string }) => ask('/api/connection', { method: 'PUT', body: JSON.stringify(keys) });
 export const disconnect = () => ask('/api/connection', { method: 'DELETE' });

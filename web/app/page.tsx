@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { addDays, consentDeadline, consentStatus, kstDate, sentWithin, summarize } from '@/lib/core';
 import { count, dateLabel, dayLabel, percent, timeLabel, untilLabel, won } from '@/lib/format';
-import { lastSend, useSends } from '@/lib/sends';
+import { lastSend, useSends, withCoupons } from '@/lib/sends';
 import { useAppData } from '@/lib/store';
 import type { Message } from '@/lib/types';
 import { SendBadge } from '@/components/send';
@@ -24,7 +24,7 @@ export default function Home() {
   const on = (d: string) => dated.filter((m) => kstDate(m.sendAt!) === d);
   const list = day ? on(day) : [...dated, ...waiting.filter((m) => !dated.includes(m))];
 
-  const sum = summarize(sentWithin(data.messages, today, 30));
+  const sum = summarize(sentWithin(withCoupons(data.messages, sends.sends), today, 30));
   const checks = data.messages.filter((m) => m.state === 'needs_check');
   const consents = data.consents.map((b) => ({ b, s: consentStatus(b, today) })).filter((x) => x.s !== 'ok');
   const profile = !data.store.sender || !data.store.phone;
@@ -84,6 +84,11 @@ export default function Home() {
           )}
         </section>
         <section>
+          <h2>손님이 쿠폰을 보여 줬나요?</h2>
+          <p className="note">번호를 넣으면 성과에 저절로 기록돼요.</p>
+          <div className="actions gap"><Link href="/results/coupon" className="btn light">쿠폰 쓰기</Link></div>
+        </section>
+        <section>
           <div className="h-row"><h2>최근 30일 성과</h2><Link href="/results">자세히</Link></div>
           <dl className="figures">
             <div className="wide"><dt>쿠폰으로 생긴 매출</dt><dd>{won(sum.sales)}</dd></div>
@@ -100,7 +105,7 @@ function Step({ m, first, today, future, sends }: { m: Message; first: boolean; 
   const s = lastSend(sends, m.id);
   const booked = s && (s.status === 'scheduled' || s.status === 'sending') ? s : null;
   const when = !m.sendAt ? '날짜를 정하지 않았어요' : `${dayLabel(m.sendAt)} ${timeLabel(m.sendAt)}, ${future ? untilLabel(m.sendAt, today) : '지난 시각'}`;
-  const [href, action] = booked ? ['send', '예약 보기'] : m.state === 'ready' ? ['send', '자동 발송 예약'] : ['check', '점검하기'];
+  const [href, action] = booked ? ['send', '예약 보기'] : m.state === 'ready' ? ['send', '보내러 가기'] : ['check', '점검하기'];
   const badge = s && !(s.mode === 'test' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />;
   if (!first) return <li><p className="slot">{when}</p><Link className="more" href={`/messages/${href}?id=${m.id}`}><b>{m.title}</b>{badge}</Link></li>;
   return (
