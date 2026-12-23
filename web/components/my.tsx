@@ -31,13 +31,10 @@ export function My() {
         <div className="stack">
           <section className="panel" id="sample">
             <h2>{data.sample ? '예시 데이터를 보고 있어요' : '내 데이터를 쓰고 있어요'}</h2>
-            <p>{data.sample ? '화면 속 메시지, 손님 수, 매출은 모두 예시예요. 지우면 빈 화면에서 내 가게로 시작해요.' : '기록은 지금 이 기기에만 저장돼요. 예시로 돌아가면 적어 둔 메시지와 동의 기록이 지워져요.'}</p>
+            <p>{data.sample ? '예시 메시지와 손님 수, 매출이 섞여 있어요. 지워도 직접 쓰거나 고친 것은 남아요.' : '기록은 지금 이 기기에만 저장돼요. 예시를 다시 불러와도 내 기록은 그대로 있어요.'}</p>
             {data.sample
               ? <button type="button" className="btn light" onClick={() => { clearSample(); toast('예시를 지웠어요'); }}>예시 지우고 시작하기</button>
-              : <button type="button" className="btn light" onClick={() => {
-                  if (data.messages.length + data.consents.length > 0 && !window.confirm('적어 둔 메시지와 동의 기록을 지우고 예시로 돌아갈까요?')) return;
-                  restoreSample(); toast('예시를 다시 불러왔어요');
-                }}>예시 다시 보기</button>}
+              : <button type="button" className="btn light" onClick={() => { restoreSample(); toast('예시를 다시 불러왔어요'); }}>예시 다시 보기</button>}
           </section>
           <section className="panel plain">
             <h2>단골톡이 하지 않는 일</h2>

@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from 'react';
 import { kstDate } from './core.ts';
 import { emptyStore, makeSample, sampleStore } from './sample.ts';
-import type { AppData, Store } from './types.ts';
+import type { AppData, Message, Store, Template } from './types.ts';
 
 const KEY = 'dangoltalk.v1';
 let data: AppData | null = null;
@@ -15,12 +15,13 @@ function initial(): AppData {
     if (raw) {
       const saved = JSON.parse(raw) as Partial<AppData>;
       const store = { ...emptyStore, ...saved.store };
-      // 예시 상태에서는 가게 정보만 저장하고, 예시 메시지는 오늘 날짜로 다시 만든다.
-      if (saved.sample) return { sample: true, store, ...makeSample(today) };
-      return { sample: false, store, messages: saved.messages ?? [], consents: saved.consents ?? [] };
+      // 손대지 않은 예시는 오늘 날짜로 다시 만든다.
+      const templates = saved.templates ?? [];
+      if (saved.sample && !saved.touched) return { sample: true, touched: false, store, templates, ...makeSample(today) };
+      return { sample: !!saved.sample, touched: true, store, templates, messages: saved.messages ?? [], consents: saved.consents ?? [] };
     }
   } catch { /* 저장소를 못 쓰거나 값이 깨졌으면 예시로 시작 */ }
-  return { sample: true, store: sampleStore, ...makeSample(today) };
+  return { sample: true, touched: false, store: sampleStore, templates: [], ...makeSample(today) };
 }
 
 const read = () => (data ??= initial());
@@ -30,7 +31,7 @@ function commit(next: AppData): boolean {
   data = next;
   listeners.forEach((l) => l());
   try {
-    localStorage.setItem(KEY, JSON.stringify(next.sample ? { sample: true, store: next.store } : next));
+    localStorage.setItem(KEY, JSON.stringify(next));
     return true;
   } catch { return false; }
 }
@@ -46,8 +47,58 @@ const subscribe = (l: () => void) => {
 export const useAppData = () => useSyncExternalStore<AppData | null>(subscribe, read, () => null);
 
 export const saveStore = (store: Store) => commit({ ...read(), store });
-export const clearSample = () => commit({ sample: false, store: read().store.name === sampleStore.name ? { ...read().store, name: '' } : read().store, messages: [], consents: [] });
-export const restoreSample = () => {
-  const s = read().store;
-  return commit({ sample: true, store: { ...s, name: s.name || sampleStore.name }, ...makeSample(kstDate(new Date())) });
-};
+
+/** 새 메시지는 맨 앞에, 이미 있는 메시지는 제자리에 저장한다. */
+export function saveMessage(m: Message): boolean {
+  const d = read();
+  const { sample: _, ...mine } = m;
+  const at = d.messages.findIndex((x) => x.id === m.id);
+  const messages = at < 0 ? [mine, ...d.messages] : d.messages.map((x, i) => (i === at ? mine : x));
+  return commit({ ...d, touched: true, messages });
+}
+
+/** 지우고, 되돌리는 함수를 돌려준다. */
+export function removeMessage(id: string): () => void {
+  const at = read().messages.findIndex((m) => m.id === id);
+  const gone = read().messages[at];
+  commit({ ...read(), touched: true, messages: read().messages.filter((m) => m.id !== id) });
+  return () => {
+    if (!gone || read().messages.some((m) => m.id === id)) return;
+    commit({ ...read(), messages: read().messages.toSpliced(at, 0, gone) });
+  };
+}
+
+export const saveTemplate = (t: Template) => commit({ ...read(), templates: [t, ...read().templates] });
+export function removeTemplate(id: string): () => void {
+  const gone = read().templates.find((t) => t.id === id);
+  commit({ ...read(), templates: read().templates.filter((t) => t.id !== id) });
+  return () => { if (gone) commit({ ...read(), templates: [gone, ...read().templates.filter((t) => t.id !== id)] }); };
+}
+
+/** 예시만 지운다. 직접 쓰거나 고친 것은 남긴다. */
+export function clearSample(): boolean {
+  const d = read();
+  const store = d.store.name === sampleStore.name ? { ...d.store, name: '' } : d.store;
+  return commit({ ...d, sample: false, touched: true, store, messages: d.messages.filter((m) => !m.sample), consents: d.consents.filter((c) => !c.sample) });
+}
+/** 내 기록은 그대로 두고 예시를 뒤에 붙인다. */
+export function restoreSample(): boolean {
+  const d = read();
+  const s = makeSample(kstDate(new Date()));
+  const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
+  return commit({
+    ...d, sample: true, touched: d.messages.length + d.consents.length > 0,
+    store: { ...d.store, name: d.store.name || sampleStore.name },
+    messages: [...d.messages, ...s.messages.filter((m) => !has(d.messages, m.id))],
+    consents: [...d.consents, ...s.consents.filter((c) => !has(d.consents, c.id))],
+  });
+}
+
+/** 쓰다 만 글. 화면을 나가도 남겨 두었다가 다시 불러온다. */
+const WRITING = 'dangoltalk.writing';
+export function loadWriting<T>(key: string): T | null {
+  try { const w = JSON.parse(localStorage.getItem(WRITING) ?? 'null'); return w?.key === key ? w.form : null; } catch { return null; }
+}
+export function keepWriting(key: string, form: unknown | null) {
+  try { if (form) localStorage.setItem(WRITING, JSON.stringify({ key, form })); else localStorage.removeItem(WRITING); } catch { /* 저장 못 해도 계속 쓸 수 있다 */ }
+}

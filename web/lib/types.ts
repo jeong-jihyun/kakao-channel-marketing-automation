@@ -21,6 +21,7 @@ export interface Message {
   updatedAt: string;
   missing: string[];
   result: Result | null;
+  sample?: boolean; // 예시 그대로인 것. 고치면 사라져 내 메시지가 된다
 }
 
 /** 손님 한 명 한 명이 아니라 '언제 어디서 받은 동의인지' 묶음으로만 적는다. */
@@ -32,6 +33,7 @@ export interface ConsentBatch {
   count: number;
   consentedAt: string | null; // YYYY-MM-DD, 모르면 null
   confirmedAt: string | null; // 마지막으로 2년 확인을 한 날
+  sample?: boolean;
 }
 
 export interface Store {
@@ -42,9 +44,20 @@ export interface Store {
   channelUrl: string;
 }
 
+/** 자주 쓰는 문구. [메뉴] 처럼 대괄호로 쓴 곳은 사장님이 채울 자리다. */
+export interface Template {
+  id: string;
+  name: string;
+  kind: MessageKind;
+  title: string;
+  body: string;
+}
+
 export interface AppData {
   sample: boolean;
+  touched: boolean; // 예시를 고치거나 지운 적이 있으면 다시 만들지 않는다
   store: Store;
   messages: Message[];
   consents: ConsentBatch[];
+  templates: Template[];
 }

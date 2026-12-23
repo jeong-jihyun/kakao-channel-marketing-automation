@@ -1,11 +1,13 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { dayLabel, timeLabel } from '@/lib/format';
-import { useAppData } from '@/lib/store';
+import { removeMessage, useAppData } from '@/lib/store';
 import type { Message } from '@/lib/types';
-import { Empty, PageHead, Segment, StateBadge, later } from './ui';
+import { toast } from './toast';
+import { Empty, PageHead, Segment, StateBadge } from './ui';
 
 type Filter = 'all' | 'todo' | 'ready' | 'sent';
 const match: Record<Filter, (m: Message) => boolean> = {
@@ -25,7 +27,7 @@ export function Messages() {
 
   return (
     <>
-      <PageHead title="메시지" action={<button type="button" className="btn" onClick={later('메시지 쓰기', 2)}><Plus size={19} aria-hidden />메시지 쓰기</button>}>
+      <PageHead title="메시지" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
         여기서 쓰고 점검한 뒤, 카카오 화면에서 직접 보내요.
       </PageHead>
       <Segment label="메시지 골라 보기" value={filter} onChange={setFilter}
@@ -63,6 +65,11 @@ function Detail({ m, heading }: { m: Message; heading?: boolean }) {
         <div><dt>종류</dt><dd>{m.kind === 'ad' ? '광고 메시지' : '안내 메시지'}</dd></div>
         <div><dt>받을 사람</dt><dd>{m.target}</dd></div>
       </dl>
+      <div className="actions">
+        {m.state !== 'sent' && <Link className="btn light" href={`/messages/write?id=${m.id}`}>고치기</Link>}
+        <Link className="btn light" href={`/messages/write?copy=${m.id}`}>복사해서 새로 쓰기</Link>
+        <button type="button" className="btn text" onClick={() => { const undo = removeMessage(m.id); toast('메시지를 지웠어요', { label: '되돌리기', run: undo }); }}>지우기</button>
+      </div>
     </div>
   );
 }

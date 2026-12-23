@@ -35,7 +35,7 @@ export default function Home() {
                 <>
                   <h2>보낼 날을 정한 메시지가 없어요</h2>
                   <p className="board-to">첫 메시지를 쓰고 날짜를 정하면 여기에 걸려요.</p>
-                  <div className="board-foot"><button type="button" className="btn yellow" onClick={later('메시지 쓰기', 2)}>메시지 쓰기</button></div>
+                  <div className="board-foot"><Link href="/messages/write" className="btn yellow">메시지 쓰기</Link></div>
                 </>
               )}
             </div>
@@ -45,7 +45,7 @@ export default function Home() {
           <section>
             <h2>바로 하기</h2>
             <div className="quick">
-              <button type="button" onClick={later('메시지 쓰기', 2)}><MessageSquarePlus aria-hidden />메시지 쓰기</button>
+              <Link href="/messages/write"><MessageSquarePlus aria-hidden />메시지 쓰기</Link>
               <button type="button" onClick={later('쿠폰 기록', 5)}><TicketCheck aria-hidden />쿠폰 기록</button>
               <Link href="/consent"><UserCheck aria-hidden />동의 확인</Link>
             </div>
