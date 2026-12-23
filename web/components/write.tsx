@@ -138,7 +138,7 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
           <div className="form-foot">
             <button className="btn" type="submit">저장하고 점검하기</button>
             <button className="btn light" type="submit" value="later">저장만 하기</button>
-            <button className="btn text brown" type="button" onClick={saveAsMine}>내 문구에 담기</button>
+            <button className="btn text go" type="button" onClick={saveAsMine}>내 문구에 담기</button>
           </div>
         </form>
       </div>

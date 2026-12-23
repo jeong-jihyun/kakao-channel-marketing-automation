@@ -50,7 +50,7 @@ for (const [w, h] of sizes) {
       }).slice(0, 3);
       return { scroll: d.scrollWidth, client: d.clientWidth, styled, outside, broken, misaligned };
     });
-    const name = (p.replace(/^\//, "").replace(/\//g, "_") || "home") + ".png";
+    const name = (p.replace(/^\//, "").replace(/[^\w-]+/g, "_") || "home") + ".png";
     const file = path.join(out, `${w}_${name}`);
     await page.screenshot({ path: file });
     shots[w].push({ p, file: path.basename(file) });

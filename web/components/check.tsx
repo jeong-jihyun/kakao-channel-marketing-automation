@@ -133,7 +133,7 @@ function Time({ m, bad, change }: { m: Message; bad: boolean; change: (p: Partia
       {m.sendAt && <p style={{ color: 'var(--ink)', fontWeight: 650 }}>{dayLabel(m.sendAt)} {timeLabel(m.sendAt)}</p>}
       <div className="fix">
         {bad && suggestTimes(m.sendAt, now).map((t) => <button key={t} type="button" className="btn light" onClick={() => pick(t)}>{dayLabel(t)} {timeLabel(t)}</button>)}
-        {!edit && <button type="button" className="btn text brown" onClick={() => setEdit(true)}>직접 고르기</button>}
+        {!edit && <button type="button" className="btn text go" onClick={() => setEdit(true)}>직접 고르기</button>}
         {edit && <>
           <div className="two-in field">
             <input type="date" aria-label="보낼 날짜" min={kstDate(now)} value={date} onChange={(e) => setDate(e.target.value)} />

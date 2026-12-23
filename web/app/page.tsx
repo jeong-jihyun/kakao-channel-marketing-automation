@@ -26,24 +26,23 @@ export default function Home() {
       <h1 className="hello">{data.store.name ? `${data.store.name} 사장님, ` : '사장님, '}{todo ? <>확인할 일이 {todo}개 있어요</> : '확인할 일이 없어요'}</h1>
       <div className="cols">
         <div className="stack">
-          <section className="board" aria-label="다음에 보낼 메시지">
-            <div className="board-face">
+          <section className="next" aria-label="다음에 보낼 메시지">
+            <div className="next-in">
               {next ? (
                 <>
-                  <p className="board-when">{dayLabel(next.sendAt!)} {timeLabel(next.sendAt!)}<span>{untilLabel(next.sendAt!, today)}</span></p>
+                  <p className="next-when">{dayLabel(next.sendAt!)} {timeLabel(next.sendAt!)}<span>{untilLabel(next.sendAt!, today)}</span></p>
                   <h2>{next.title}</h2>
-                  <p className="board-to">{booked ? (booked.mode === 'real' ? '이 시각에 저절로 나가요' : '이 시각에 시험 발송해요') : next.state === 'ready' ? '예약하면 이 시각에 저절로 나가요' : '점검을 마치면 예약할 수 있어요'}</p>
-                  <div className="board-foot">{booked ? <SendBadge s={booked} /> : <StateBadge state={next.state} />}<Link href={`/messages/${booked || next.state === 'ready' ? 'send' : 'check'}?id=${next.id}`} className="btn yellow">{booked ? '예약 보기' : next.state === 'ready' ? '자동 발송 예약' : '점검하기'}</Link></div>
+                  <p className="next-to">{booked ? (booked.mode === 'real' ? '이 시각에 저절로 나가요' : '이 시각에 시험 발송해요') : next.state === 'ready' ? '예약하면 이 시각에 저절로 나가요' : '점검을 마치면 예약할 수 있어요'}</p>
+                  <div className="next-foot">{booked ? <SendBadge s={booked} /> : <StateBadge state={next.state} />}<Link href={`/messages/${booked || next.state === 'ready' ? 'send' : 'check'}?id=${next.id}`} className="btn invert">{booked ? '예약 보기' : next.state === 'ready' ? '자동 발송 예약' : '점검하기'}</Link></div>
                 </>
               ) : (
                 <>
                   <h2>보낼 날을 정한 메시지가 없어요</h2>
-                  <p className="board-to">첫 메시지를 쓰고 날짜를 정하면 여기에 걸려요.</p>
-                  <div className="board-foot"><Link href="/messages/write" className="btn yellow">메시지 쓰기</Link></div>
+                  <p className="next-to">첫 메시지를 쓰고 날짜를 정하면 여기에 보여요.</p>
+                  <div className="next-foot"><Link href="/messages/write" className="btn invert">메시지 쓰기</Link></div>
                 </>
               )}
             </div>
-            <div className="board-legs" aria-hidden><i /><i /></div>
           </section>
 
           <section>

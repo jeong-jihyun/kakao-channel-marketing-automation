@@ -29,7 +29,7 @@ export function Connect() {
         <>
           <p>{ready ? '아직 연결하지 않았어요. ' : ''}카카오 광고 메시지는 카카오가 정한 업체를 통해서만 자동으로 보낼 수 있어요. 단골톡은 샌드고와 연결해요.</p>
           <p>샌드고 기업 계정과 카카오 비즈니스 채널이 있어야 하고, 건당 요금은 샌드고에 직접 내요. 연결 전에도 시험 발송은 무료로 할 수 있어요.</p>
-          {!open ? <div className="actions gap"><button type="button" className="btn light" onClick={() => setOpen(true)}>키 넣기</button><a className="btn text brown" href="https://sendgo.io/applications/overview" target="_blank" rel="noreferrer">샌드고 안내 보기</a></div> : (
+          {!open ? <div className="actions gap"><button type="button" className="btn light" onClick={() => setOpen(true)}>키 넣기</button><a className="btn text go" href="https://sendgo.io/applications/overview" target="_blank" rel="noreferrer">샌드고 안내 보기</a></div> : (
             <form onSubmit={submit} autoComplete="off">
               {FIELDS.map(([k, label]) => (
                 <div className="field" key={k}><label htmlFor={`k-${k}`}>{label}</label>

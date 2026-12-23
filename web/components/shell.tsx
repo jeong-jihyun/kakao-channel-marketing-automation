@@ -21,7 +21,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a className="skip" href="#main">본문으로 건너뛰기</a>
       <header className="top">
         <Link href="/" className="brand" aria-label="단골톡 홈">
-          <span className="mark" aria-hidden><i /><i /><i /><i /></span>
+          <span className="mark" aria-hidden />
           <span className="brand-name">단골톡</span>
         </Link>
         {data?.sample && <Link href="/my#sample" className="sample-chip">예시 데이터 보는 중</Link>}

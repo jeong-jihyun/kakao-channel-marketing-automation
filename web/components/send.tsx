@@ -60,14 +60,13 @@ function Waiting({ s }: { s: Send }) {
   const due = Date.parse(s.send_at) <= Date.now();
   const cancel = async () => { setBusy(true); const e = await cancelSend(s.id); setBusy(false); toast(e ?? '예약을 취소했어요'); };
   return (
-    <section className="board" aria-label="예약된 발송" aria-live="polite">
-      <div className="board-face">
-        <p className="board-when">{when(s.send_at)}<span>{untilLabel(s.send_at, kstDate(new Date()))}</span></p>
+    <section className="next" aria-label="예약된 발송" aria-live="polite">
+      <div className="next-in">
+        <p className="next-when">{when(s.send_at)}<span>{untilLabel(s.send_at, kstDate(new Date()))}</span></p>
         <h2>{s.status === 'sending' ? '지금 보내고 있어요' : due ? '곧 나가요. 1분 안에 보내요' : test ? '이 시각에 시험 발송해요' : '이 시각에 저절로 나가요'}</h2>
-        <p className="board-to">{test ? '시험이라 손님에게는 가지 않아요' : '채널 친구 전체에게 보내요. 앱을 꺼도 나가요'}</p>
-        <div className="board-foot"><span />{s.status === 'scheduled' && <button type="button" className="btn yellow" disabled={busy} onClick={cancel}>예약 취소</button>}</div>
+        <p className="next-to">{test ? '시험이라 손님에게는 가지 않아요' : '채널 친구 전체에게 보내요. 앱을 꺼도 나가요'}</p>
+        <div className="next-foot"><span />{s.status === 'scheduled' && <button type="button" className="btn invert" disabled={busy} onClick={cancel}>예약 취소</button>}</div>
       </div>
-      <div className="board-legs" aria-hidden><i /><i /></div>
     </section>
   );
 }
@@ -120,7 +119,7 @@ function Ready({ m, data, connected }: { m: Message; data: AppData; connected: s
         <summary>카카오 화면에서 직접 보낼래요</summary>
         <p>문구를 복사해 카카오톡 채널 관리자센터에 붙여 넣으세요. 광고라면 &apos;광고성 메시지&apos;를 골라야 해요.</p>
         <div className="actions"><button type="button" className="btn light" onClick={copy}>문구 복사</button><a className="btn light" href="https://center-pf.kakao.com/" target="_blank" rel="noreferrer">관리자센터 열기</a>
-          <button type="button" className="btn text brown" onClick={() => { markSent(m.id, new Date().toISOString()); toast('보냈다고 표시했어요'); }}>보냈다고 표시하기</button></div>
+          <button type="button" className="btn text go" onClick={() => { markSent(m.id, new Date().toISOString()); toast('보냈다고 표시했어요'); }}>보냈다고 표시하기</button></div>
       </details>
     </>
   );
