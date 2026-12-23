@@ -1,7 +1,7 @@
 import type { Message, MessageKind, Template } from './types.ts';
 
 export const TITLE_MAX = 40;
-export const BODY_MAX = 1000;
+export const BODY_MAX = 950; // 제목과 합쳐 카카오 한도 1,000자를 넘지 않게
 export const TARGETS = ['채널 친구 전체', '최근 방문한 손님'];
 
 export interface Form { name: string; kind: MessageKind; title: string; body: string; target: string; date: string; time: string }

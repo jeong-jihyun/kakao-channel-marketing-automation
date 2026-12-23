@@ -5,10 +5,22 @@ const base = process.argv[2] ?? 'http://localhost:3000';
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
 const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+// 발송 서버 흉내: 예약, 취소, 연결을 기억한다
+const db = { connected: null, sends: [] };
+await p.route('**/api/sends**', async (r) => {
+  const q = r.request();
+  if (q.method() === 'POST') { const b = q.postDataJSON(); if (b.mode === 'real' && !db.connected) return r.fulfill({ status: 409, json: { error: { message: '발송 연결이 아직 없어요' } } }); db.sends.unshift({ id: String(db.sends.length + 1), message_id: b.messageId, mode: b.mode, title: b.title, send_at: b.sendAt ?? new Date().toISOString(), status: 'scheduled', error: null, finished_at: null, created_at: '' }); return r.fulfill({ json: { id: '1' } }); }
+  if (q.method() === 'DELETE') { const id = new URL(q.url()).searchParams.get('id'); db.sends.find((x) => x.id === id).status = 'cancelled'; return r.fulfill({ json: { ok: true } }); }
+  return r.fulfill({ json: db });
+});
+await p.route('**/api/connection', (r) => { db.connected = r.request().method() === 'PUT' ? 'abcd' : null; return r.fulfill({ json: { ok: true } }); });
+const finish = (status, error = null) => { Object.assign(db.sends[0], { status, error, finished_at: new Date().toISOString() }); };
 const see = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 4000 });
 await p.goto(base); await see('확인할 일이 3개');
 await see('11:30'); // 기기 시간대가 달라도 한국 시각
-await p.getByRole('link', { name: '메시지 보기' }).click(); await see('오전 11시 30분부터');
+await p.getByRole('link', { name: '자동 발송 예약' }).click(); await see('오전 11시 30분부터'); await see('발송 업체를 한 번 연결');
+await p.getByRole('button', { name: '지금 시험하기' }).click(); await see('1분 안에 보내요'); finish('sent'); await p.getByText('시험 발송 성공').waitFor({ timeout: 9000 });
+await p.getByRole('link', { name: '메시지 목록' }).click();
 await p.getByRole('button', { name: /^보냄/ }).first().click();
 assert.equal(await p.locator('.rows > li').count(), 3);
 await p.getByRole('link', { name: '메시지 쓰기' }).click(); await see('문구 도움');
@@ -28,13 +40,22 @@ await p.route('**/api/draft', (r) => r.fulfill({ json: { drafts: [{ title: '초�
 await p.getByRole('button', { name: '초안 3개 받기' }).click(); await p.getByRole('button', { name: /초안 제목/ }).click();
 assert.equal(await p.getByLabel('제목').inputValue(), '초안 제목');
 await p.getByRole('button', { name: '되돌리기' }).click(); assert.equal(await p.getByLabel('제목').inputValue(), '화요일은 쉬어요');
-await p.getByRole('button', { name: '저장하고 점검하기' }).click(); await see('보내기 전 점검'); await see('3가지가 남았어요'.replace('3', '2'));
-await p.getByRole('button', { name: '직접 고르기' }).click(); await p.getByLabel('보낼 시각').fill('21:30'); await p.getByRole('button', { name: '이 시각으로 정하기' }).click(); await see('저녁 8시 50분까지만'); await see('3가지가 남았어요');
-await p.getByRole('button', { name: /20:50/ }).click(); await see('2가지가 남았어요');
-await p.getByLabel(/광고성 메시지/).check(); await p.getByLabel(/받겠다고 한 손님/).check();
+await p.getByRole('button', { name: '저장하고 점검하기' }).click(); await see('보내기 전 점검'); await see('1가지가 남았어요');
+await p.getByRole('button', { name: '직접 고르기' }).click(); await p.getByLabel('보낼 시각').fill('21:30'); await p.getByRole('button', { name: '이 시각으로 정하기' }).click(); await see('저녁 8시 50분까지만'); await see('2가지가 남았어요');
+await p.getByRole('button', { name: /20:50/ }).click(); await see('1가지가 남았어요');
+await p.getByLabel(/받겠다고 한 손님/).check();
 await p.getByLabel('보낼 사람 수').fill('1,240'); await p.getByLabel('한 건 값').fill('15'); await p.getByLabel('한 달 예산').fill('1,000'); await p.getByLabel('값을 확인한 곳').click(); await see('18,600원'); await see('17,600원 많아요');
 await p.reload(); await see('18,600원');
-await p.getByRole('button', { name: '점검 마치기' }).click(); await see('점검을 마쳤어요'); await see('보낼 준비 됨'); await see('1월 1일 (목) 20:50');
+await p.getByRole('button', { name: '점검 마치기' }).click(); await see('점검을 마쳤어요'); await see('손님이 받을 메시지');
+await p.getByRole('link', { name: '발송 연결하기' }).click(); await p.getByRole('button', { name: '키 넣기' }).click();
+for (const k of ['액세스 키', '시크릿 키', '카카오 채널 프로필 키']) await p.getByLabel(k).fill('12345678');
+await p.getByRole('button', { name: '연결하기', exact: true }).click(); await see('연결됐어요');
+await p.goBack(); await p.getByRole('button', { name: '자동 발송 예약' }).click(); await see('1,240명, 예상 비용 18,600원'); await p.getByRole('button', { name: '네, 예약해요' }).click(); await see('저절로 나가요. 앱을 꺼도'.slice(0, 5));
+await p.getByRole('button', { name: '예약 취소' }).waitFor();
+const url = p.url(); await p.goto(url.replace('/send?', '/write?')); await see('예약된 메시지예요'); await p.goto(url.replace('/send?', '/check?')); await see('예약된 메시지예요');
+await p.goto(url); await p.getByRole('button', { name: '예약 취소' }).click(); await see('예약 취소함');
+await p.getByRole('button', { name: '지금 보내기' }).click(); await p.getByRole('button', { name: '네, 지금 보내요' }).click(); await see('1분 안에'); finish('failed', '잔액 부족'); await p.getByText('잔액 부족').waitFor({ timeout: 9000 });
+await p.getByRole('link', { name: '메시지 목록' }).click(); await see('쓰고 점검해서'); await see('발송 실패');
 await p.reload(); await see('수요일에 오시면');
 await p.getByRole('link', { name: '고치기' }).filter({ visible: true }).click(); await p.getByLabel('제목').fill('수요일에 만나요'); await p.getByRole('button', { name: '저장만 하기' }).click(); await see('수요일에 만나요');
 await p.getByRole('button', { name: '지우기' }).filter({ visible: true }).click(); await see('메시지를 지웠어요'); assert.equal(await p.locator('.rows > li').count(), 6);

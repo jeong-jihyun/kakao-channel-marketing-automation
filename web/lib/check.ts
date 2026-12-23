@@ -62,15 +62,15 @@ export function runCheck(m: Message, ctx: { store: Store; consents: ConsentBatch
   } else {
     const miss = [!store.sender && '이름', !store.phone && '연락처'].filter(Boolean);
     add('sender', miss.length ? 'bad' : 'ok', '보내는 사람 정보', miss.length ? `${miss.join('과 ')}이 비어 있어요` : `${store.sender}, ${store.phone}. 채널 프로필에도 같은 연락처가 있어야 해요`);
-    add('adflag', m.check?.adFlag ? 'ok' : 'ask', '광고 표시와 수신거부', "카카오 화면에서 '광고성 메시지'를 고르면 (광고) 표시와 수신거부 안내가 자동으로 붙어요");
+    add('adflag', 'ok', '광고 표시와 수신거부', '광고로 보내면 (광고) 표시와 수신거부 안내가 자동으로 붙어요');
     const today = kstDate(now);
     const not = sumKnown(consents.filter((c) => ['unknown', 'overdue'].includes(consentStatus(c, today))).map((c) => c.count)) ?? 0;
-    add('consent', m.check?.consent ? 'ok' : 'ask', '손님 동의', not ? `동의를 확인하지 못한 손님이 ${not.toLocaleString('ko-KR')}명 있어요. 이 손님들은 빼고 보내야 해요` : '광고를 받겠다고 한 손님에게만 보내야 해요');
+    add('consent', m.check?.consent ? 'ok' : 'ask', '손님 동의', not ? `동의를 확인하지 못한 손님이 ${not.toLocaleString('ko-KR')}명 있어요. 채널을 추가하고 광고를 받겠다고 한 친구에게만 나가요` : '광고를 받겠다고 한 손님에게만 보내야 해요');
   }
 
   const p = timeProblem(m.sendAt, now);
-  const why = { none: '아직 정하지 않았어요', past: '이미 지난 시각이에요', step: '카카오 화면에서는 5분 단위로만 고를 수 있어요', closed: '카카오 화면에서는 아침 8시부터 저녁 8시 50분까지만 고를 수 있어요' };
-  add('time', p ? 'bad' : 'ok', '보낼 시각', p ? why[p] : '카카오 화면에서 고를 수 있는 시각이에요');
+  const why = { none: '아직 정하지 않았어요', past: '이미 지난 시각이에요', step: '5분 단위로 골라 주세요', closed: '카카오 광고는 아침 8시부터 저녁 8시 50분까지만 보낼 수 있어요' };
+  add('time', p ? 'bad' : 'ok', '보낼 시각', p ? why[p] : '이 시각에 보낼 수 있어요');
 
   if (ad && m.sendAt) {
     const same = messages.filter((x) => x.id !== m.id && x.kind === 'ad' && x.sendAt && kstDate(x.sendAt) === kstDate(m.sendAt!));

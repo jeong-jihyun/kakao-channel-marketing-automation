@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { clearSample, restoreSample, saveStore, useAppData } from '@/lib/store';
 import type { Store } from '@/lib/types';
+import { Connect } from './connect';
 import { toast } from './toast';
 import { PageHead } from './ui';
 
@@ -29,6 +30,7 @@ export function My() {
       <div className="cols">
         <StoreForm key={JSON.stringify(data.store)} store={data.store} />
         <div className="stack">
+          <Connect />
           <section className="panel" id="sample">
             <h2>{data.sample ? '예시 데이터를 보고 있어요' : '내 데이터를 쓰고 있어요'}</h2>
             <p>{data.sample ? '예시 메시지와 손님 수, 매출이 섞여 있어요. 지워도 직접 쓰거나 고친 것은 남아요.' : '기록은 지금 이 기기에만 저장돼요. 예시를 다시 불러와도 내 기록은 그대로 있어요.'}</p>
@@ -37,8 +39,8 @@ export function My() {
               : <button type="button" className="btn light" onClick={() => { restoreSample(); toast('예시를 다시 불러왔어요'); }}>예시 다시 보기</button>}
           </section>
           <section className="panel plain">
-            <h2>단골톡이 하지 않는 일</h2>
-            <p>손님에게 메시지를 직접 보내지 않아요. 보내기는 카카오 화면에서 사장님이 해요.</p>
+            <h2>알아 두세요</h2>
+            <p>자동 발송은 채널 친구 전체에게 나가요. 손님 전화번호는 받지도 저장하지도 않아요.</p>
             <p>점검은 빠뜨린 것을 찾는 도구이고, 법에 맞는지 보증하지는 않아요.</p>
             <p>단골톡은 카카오가 만든 서비스가 아니에요.</p>
           </section>

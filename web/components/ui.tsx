@@ -16,7 +16,7 @@ const STATE: Record<MessageState, [Tone, string]> = {
   draft: ['plain', '쓰는 중'],
   needs_check: ['bad', '점검 필요'],
   ready: ['ok', '보낼 준비 됨'],
-  sent: ['sent', '보냄으로 표시함'],
+  sent: ['sent', '보냄'],
 };
 export const StateBadge = ({ state }: { state: MessageState }) => <Badge tone={STATE[state][0]}>{STATE[state][1]}</Badge>;
 

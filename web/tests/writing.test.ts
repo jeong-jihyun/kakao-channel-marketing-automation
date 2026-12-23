@@ -9,7 +9,7 @@ test('필수 칸, 길이, 지난 시각', () => {
   assert.deepEqual(checkForm(ok, now), {});
   assert.deepEqual(Object.keys(checkForm(emptyForm, now)), ['title', 'body']);
   assert.ok(checkForm({ ...ok, title: '가'.repeat(41) }, now).title);
-  assert.equal(checkForm({ ...ok, title: '가'.repeat(40), body: '가'.repeat(1000) }, now).body, undefined);
+  assert.equal(checkForm({ ...ok, title: '가'.repeat(40), body: '가'.repeat(950) }, now).body, undefined);
   assert.ok(checkForm({ ...ok, date: '2026-12-24' }, now).when);
   assert.ok(checkForm({ ...ok, date: '2026-12-23', time: '12:00' }, now).when);
   assert.equal(checkForm({ ...ok, date: '2026-12-23', time: '12:01' }, now).when, undefined);

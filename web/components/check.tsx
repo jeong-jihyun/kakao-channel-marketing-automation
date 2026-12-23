@@ -6,6 +6,7 @@ import { ChevronLeft, CircleAlert, CircleCheck, CircleHelp } from 'lucide-react'
 import { applyCheck, cost, monthCost, parseNumber, remaining, runCheck, suggestTimes, type Item } from '@/lib/check';
 import { kstDate } from '@/lib/core';
 import { dayLabel, timeLabel, won } from '@/lib/format';
+import { activeSend, useSends } from '@/lib/sends';
 import { saveMessage, saveStore, useAppData } from '@/lib/store';
 import type { AppData, Message } from '@/lib/types';
 import { toIso } from '@/lib/writing';
@@ -18,11 +19,13 @@ export function Check() {
   const data = useAppData()!;
   const id = useSearchParams().get('id');
   const m = data.messages.find((x) => x.id === id);
+  const locked = activeSend(useSends(), id ?? '');
   return (
     <>
       <Link href={m ? `/messages?id=${m.id}` : '/messages'} className="back"><ChevronLeft size={20} aria-hidden />메시지 목록</Link>
       {!m ? <Empty title="메시지를 찾을 수 없어요">지웠거나 다른 기기에서 쓴 메시지일 수 있어요.</Empty>
         : m.state === 'sent' ? <Empty title="이미 보낸 메시지예요">보내기 전 메시지만 점검할 수 있어요.</Empty>
+        : locked ? <Empty title="예약된 메시지예요">바꾸려면 먼저 예약을 취소해 주세요. <Link className="link" href={`/messages/send?id=${m.id}`}>예약 보기</Link></Empty>
         : <Body m={m} data={data} />}
     </>
   );
@@ -42,7 +45,7 @@ function Body({ m, data }: { m: Message; data: AppData }) {
   const finish = () => {
     saveMessage(applyCheck(m, items, true));
     toast('점검을 마쳤어요');
-    router.push(`/messages?id=${m.id}`);
+    router.push(`/messages/send?id=${m.id}`);
   };
 
   return (
@@ -63,7 +66,7 @@ function Body({ m, data }: { m: Message; data: AppData }) {
           </ul>
           <div className="check-foot">
             {m.state === 'ready' && left.length === 0
-              ? <p className="note plain">점검을 마친 메시지예요. 글이나 시각을 바꾸면 다시 점검해 주세요.</p>
+              ? <Link className="btn" href={`/messages/send?id=${m.id}`}>보내러 가기</Link>
               : <button type="button" className="btn" disabled={left.length > 0} onClick={finish}>{left.length ? `${left.length}가지가 남았어요` : '점검 마치기'}</button>}
             <p>빠뜨린 것을 찾는 점검이에요. 법에 맞는지 보증하지는 않아요.</p>
           </div>
@@ -82,7 +85,7 @@ function Body({ m, data }: { m: Message; data: AppData }) {
 }
 
 function Fix({ item, m, data, change }: { item: Item; m: Message; data: AppData; change: (p: Partial<Message>) => void }) {
-  const confirm = (key: 'adFlag' | 'consent' | 'notAd', text: string) => (
+  const confirm = (key: 'consent' | 'notAd', text: string) => (
     <label className="confirm"><input type="checkbox" checked={!!m.check?.[key]} onChange={(e) => change({ check: { ...m.check, [key]: e.target.checked } })} />{text}</label>
   );
   switch (item.id) {
@@ -90,7 +93,6 @@ function Fix({ item, m, data, change }: { item: Item; m: Message; data: AppData;
     case 'kind': return item.status === 'ok' && !m.check?.notAd ? null : <>{confirm('notAd', '광고가 아니라 꼭 알려야 할 안내예요')}
       <div className="fix"><button type="button" className="btn light" onClick={() => change({ kind: 'ad', check: {} })}>광고 메시지로 바꾸기</button></div></>;
     case 'sender': return item.status === 'bad' ? <Sender data={data} /> : null;
-    case 'adflag': return confirm('adFlag', "보낼 때 '광고성 메시지'를 고를게요");
     case 'consent': return confirm('consent', '광고를 받겠다고 한 손님에게만 보낼게요');
     case 'time': return <Time m={m} bad={item.status === 'bad'} change={change} />;
     default: return null;
@@ -166,11 +168,11 @@ function Cost({ m, data, change }: { m: Message; data: AppData; change: (people:
         <Num id="c-unit" label="한 건 값(원)" value={unit} bad={bad(unit)} set={setUnit} done={keep} />
       </div>
       <div className="field"><label htmlFor="c-source">값을 확인한 곳</label>
-        <input id="c-source" maxLength={60} placeholder="예: 카카오 채널 관리자센터, 12월 23일" value={source} onChange={(e) => setSource(e.target.value)} onBlur={keep} /></div>
+        <input id="c-source" maxLength={60} placeholder="예: 샌드고 요금표, 12월 24일" value={source} onChange={(e) => setSource(e.target.value)} onBlur={keep} /></div>
       <Num id="c-budget" label="한 달 예산(원)" value={budget} bad={bad(budget)} set={setBudget} done={keep} />
       <div className="sum"><span>이 메시지</span><strong>{mine === null ? '계산할 수 없어요' : won(mine)}</strong></div>
       {all && all.total !== null && <div className="sum"><span>{Number(month!.slice(5))}월 전체</span><strong>{won(all.total)}</strong></div>}
-      {mine === null && <p><small>보낼 사람 수와 한 건 값을 적으면 계산해요. 값은 카카오 화면에 나온 것을 적어 주세요.</small></p>}
+      {mine === null && <p><small>보낼 사람 수와 한 건 값을 적으면 계산해요. 값은 발송 업체 요금표에 나온 것을 적어 주세요.</small></p>}
       {all && all.total !== null && all.unknown > 0 && <p><small>사람 수를 모르는 메시지 {all.unknown}개는 빠져 있어요.</small></p>}
       {all && all.total !== null && budgetN !== null && all.total > budgetN && <p className="note warn">한 달 예산보다 {won(all.total - budgetN)} 많아요</p>}
     </section>

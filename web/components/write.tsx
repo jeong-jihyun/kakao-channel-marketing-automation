@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, X } from 'lucide-react';
 import { kstDate } from '@/lib/core';
+import { activeSend, useSends } from '@/lib/sends';
 import { keepWriting, loadWriting, removeTemplate, saveMessage, saveTemplate, useAppData } from '@/lib/store';
 import type { Template } from '@/lib/types';
 import { BODY_MAX, TARGETS, TEMPLATES, TITLE_MAX, adWords, blanks, checkForm, emptyForm, fillStore, toForm, toMessage, type Form, type FormErrors } from '@/lib/writing';
@@ -22,6 +23,7 @@ const back = <Link href="/messages" className="back"><ChevronLeft size={20} aria
 function Editor({ id, copy }: { id: string | null; copy: string | null }) {
   const data = useAppData()!;
   const router = useRouter();
+  const locked = activeSend(useSends(), id ?? '');
   const source = data.messages.find((m) => m.id === (id ?? copy));
   const draftKey = id ? `edit:${id}` : copy ? `copy:${copy}` : 'new';
   const start: Form = source ? { ...toForm(source), ...(copy ? { date: '', time: '', name: `${source.name} 복사본` } : {}) } : emptyForm;
@@ -40,6 +42,8 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
 
   if ((id || copy) && !source) return <>{back}<Empty title="메시지를 찾을 수 없어요">지웠거나 다른 기기에서 쓴 메시지일 수 있어요.</Empty></>;
   if (id && source?.state === 'sent') return <>{back}<Empty title="이미 보낸 메시지예요">기록이 바뀌지 않도록 고칠 수 없어요. 목록에서 '복사해서 새로 쓰기'를 눌러 주세요.</Empty></>;
+
+  if (locked) return <>{back}<Empty title="예약된 메시지예요">고치려면 먼저 예약을 취소해 주세요. <Link className="link" href={`/messages/send?id=${id}`}>예약 보기</Link></Empty></>;
 
   const text = `${form.title}\n${form.body}`;
   const left = blanks(text);
@@ -113,7 +117,7 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
               <button type="button" aria-pressed={custom} onClick={() => { setCustom(!custom); set({ target: '' }); }}>직접 적기</button>
             </div>
             {custom && <input aria-label="받을 사람 직접 적기" placeholder="예: 생일이 이번 달인 손님" maxLength={40} value={form.target} onChange={(e) => set({ target: e.target.value })} />}
-            <small>카카오 화면에서 고를 대상을 미리 적어 두는 칸이에요</small>
+            <small>자동 발송은 채널 친구 전체에게 나가요. 나머지는 직접 보낼 때 쓰는 메모예요</small>
           </fieldset>
 
           <fieldset className="field">
@@ -122,7 +126,7 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
               <input id="w-date" type="date" aria-label="보낼 날짜" aria-describedby="w-when-h" min={kstDate(new Date())} value={form.date} aria-invalid={!!errors.when} onChange={(e) => set({ date: e.target.value })} />
               <input type="time" aria-label="보낼 시각" aria-describedby="w-when-h" value={form.time} aria-invalid={!!errors.when} onChange={(e) => set({ time: e.target.value })} />
             </div>
-            <small id="w-when-h" className={errors.when ? 'err' : undefined}>{errors.when ?? '아직 정하지 않았으면 비워 두세요. 자동으로 보내지지는 않아요'}</small>
+            <small id="w-when-h" className={errors.when ? 'err' : undefined}>{errors.when ?? '점검을 마치고 예약하면 이 시각에 저절로 나가요'}</small>
           </fieldset>
 
           <div className="field">

@@ -6,6 +6,8 @@ import { Plus } from 'lucide-react';
 import { dayLabel, timeLabel } from '@/lib/format';
 import { removeMessage, useAppData } from '@/lib/store';
 import type { Message } from '@/lib/types';
+import { activeSend, lastSend, useSends } from '@/lib/sends';
+import { SendBadge } from './send';
 import { toast } from './toast';
 import { Empty, PageHead, Segment, StateBadge } from './ui';
 
@@ -19,16 +21,18 @@ const match: Record<Filter, (m: Message) => boolean> = {
 
 export function Messages() {
   const { messages } = useAppData()!;
+  const sends = useSends();
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(useSearchParams().get('id'));
   const n = (f: Filter) => messages.filter(match[f]).length;
   const list = messages.filter(match[filter]);
+  const MessageBadge = ({ m }: { m: Message }) => { const s = m.state === 'sent' ? null : lastSend(sends, m.id); return s && !(s.mode === 'test' && s.status === 'sent') ? <SendBadge s={s} /> : <StateBadge state={m.state} />; };
   const open = list.find((m) => m.id === openId) ?? list[0] ?? null;
 
   return (
     <>
       <PageHead title="메시지" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
-        여기서 쓰고 점검한 뒤, 카카오 화면에서 직접 보내요.
+        쓰고 점검해서 예약하면 정한 시각에 저절로 나가요.
       </PageHead>
       <Segment label="메시지 골라 보기" value={filter} onChange={setFilter}
         options={[['all', `전체 ${n('all')}`], ['todo', `쓰는 중 ${n('todo')}`], ['ready', `준비 ${n('ready')}`], ['sent', `보냄 ${n('sent')}`]]} />
@@ -40,7 +44,7 @@ export function Messages() {
               return (
                 <li key={m.id} data-current={open?.id === m.id}>
                   <button type="button" aria-expanded={on} onClick={() => setOpenId(on ? null : m.id)}>
-                    <div><StateBadge state={m.state} /><b>{m.name}</b>
+                    <div><MessageBadge m={m} /><b>{m.name}</b>
                       <small>{m.sendAt ? `${dayLabel(m.sendAt)} ${timeLabel(m.sendAt)}` : '날짜를 정하지 않았어요'}, {m.target}</small></div>
                   </button>
                   {on && <div className="inline-detail"><Detail m={m} /></div>}
@@ -56,6 +60,7 @@ export function Messages() {
 }
 
 function Detail({ m, heading }: { m: Message; heading?: boolean }) {
+  const active = activeSend(useSends(), m.id);
   return (
     <div className="detail">
       {heading && <h2>{m.name}</h2>}
@@ -66,10 +71,12 @@ function Detail({ m, heading }: { m: Message; heading?: boolean }) {
         <div><dt>받을 사람</dt><dd>{m.target}</dd></div>
       </dl>
       <div className="actions">
-        {m.state !== 'sent' && <Link className="btn" href={`/messages/check?id=${m.id}`}>{m.state === 'ready' ? '점검 다시 보기' : '점검하기'}</Link>}
-        {m.state !== 'sent' && <Link className="btn light" href={`/messages/write?id=${m.id}`}>고치기</Link>}
+        {active ? <Link className="btn" href={`/messages/send?id=${m.id}`}>예약 보기</Link>
+          : m.state === 'ready' ? <Link className="btn" href={`/messages/send?id=${m.id}`}>보내기</Link>
+          : m.state !== 'sent' && <Link className="btn" href={`/messages/check?id=${m.id}`}>점검하기</Link>}
+        {m.state !== 'sent' && !active && <Link className="btn light" href={`/messages/write?id=${m.id}`}>고치기</Link>}
         <Link className="btn light" href={`/messages/write?copy=${m.id}`}>복사해서 새로 쓰기</Link>
-        <button type="button" className="btn text" onClick={() => { const undo = removeMessage(m.id); toast('메시지를 지웠어요', { label: '되돌리기', run: undo }); }}>지우기</button>
+        {!active && <button type="button" className="btn text" onClick={() => { const undo = removeMessage(m.id); toast('메시지를 지웠어요', { label: '되돌리기', run: undo }); }}>지우기</button>}
       </div>
     </div>
   );

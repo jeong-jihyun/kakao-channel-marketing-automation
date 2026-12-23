@@ -1,0 +1,57 @@
+'use client';
+import { useEffect, useSyncExternalStore } from 'react';
+import { markSent } from './store.ts';
+import type { Message } from './types.ts';
+
+export type SendStatus = 'scheduled' | 'sending' | 'sent' | 'failed' | 'unknown' | 'cancelled';
+export interface Send { id: string; message_id: string; mode: 'test' | 'real'; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string }
+export interface SendData { connected: string | null; sends: Send[]; ready: boolean }
+
+const START: SendData = { connected: null, sends: [], ready: false };
+let data = START;
+const listeners = new Set<() => void>();
+const set = (d: SendData) => { data = d; listeners.forEach((l) => l()); };
+
+export async function refreshSends(): Promise<void> {
+  try {
+    const res = await fetch('/api/sends', { cache: 'no-store' });
+    if (!res.ok) return;
+    const d = await res.json();
+    set({ ...d, ready: true });
+    for (const s of d.sends as Send[]) if (s.mode === 'real' && s.status === 'sent') markSent(s.message_id, s.send_at);
+  } catch { /* 인터넷이 끊겼으면 다음에 다시 */ }
+}
+
+let users = 0;
+let timer: ReturnType<typeof setInterval> | undefined;
+const active = (s: Send) => s.status === 'scheduled' || s.status === 'sending';
+const soon = (s: Send) => s.status === 'sending' || (s.status === 'scheduled' && Date.parse(s.send_at) - Date.now() < 120_000);
+const tick = () => { if (document.visibilityState === 'visible' && data.sends.some(soon)) void refreshSends(); };
+const wake = () => { if (document.visibilityState === 'visible') void refreshSends(); };
+
+/** 곧 나갈 예약이 있을 때만 5초마다 확인한다. */
+export function useSends(): SendData {
+  useEffect(() => {
+    if (users++ === 0) { void refreshSends(); timer = setInterval(tick, 5000); document.addEventListener('visibilitychange', wake); }
+    return () => { if (--users === 0) { clearInterval(timer); document.removeEventListener('visibilitychange', wake); } };
+  }, []);
+  return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => data, () => START);
+}
+
+export const activeSend = (d: SendData, id: string) => d.sends.find((s) => s.message_id === id && active(s)) ?? null;
+export const lastSend = (d: SendData, id: string) => d.sends.find((s) => s.message_id === id && s.status !== 'cancelled') ?? null;
+
+async function ask(url: string, init: RequestInit): Promise<string | null> {
+  try {
+    const res = await fetch(url, { ...init, headers: { 'Content-Type': 'application/json' } });
+    const d = await res.json().catch(() => ({}));
+    await refreshSends();
+    return res.ok ? null : d.error?.message ?? '서버가 답하지 못했어요';
+  } catch { return '인터넷 연결을 확인하고 다시 해 주세요'; }
+}
+/** 모두 성공하면 null, 아니면 보여 줄 말을 돌려준다. */
+export const schedule = (m: Message, mode: 'test' | 'real', sendAt: string | null) =>
+  ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt }) });
+export const cancelSend = (id: string) => ask(`/api/sends?id=${id}`, { method: 'DELETE' });
+export const connect = (keys: { accessKey: string; secretKey: string; senderKey: string }) => ask('/api/connection', { method: 'PUT', body: JSON.stringify(keys) });
+export const disconnect = () => ask('/api/connection', { method: 'DELETE' });

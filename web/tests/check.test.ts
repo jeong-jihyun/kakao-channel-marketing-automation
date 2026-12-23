@@ -29,11 +29,11 @@ test('광고: 남은 것이 있으면 준비 됨이 될 수 없다', () => {
   const ctx = { store: emptyStore, consents: makeSample('2026-12-23').consents, messages: [], now };
   const m = toMessage({ ...emptyForm, title: '[메뉴] 할인', body: '와인 한 잔', date: '2026-12-24', time: '21:30' }, 'x', now);
   const items = runCheck(m, ctx);
-  assert.deepEqual(remaining(items).map((i) => i.id), ['blank', 'sender', 'adflag', 'consent', 'time']);
+  assert.deepEqual(remaining(items).map((i) => i.id), ['blank', 'sender', 'consent', 'time']);
   assert.match(items.find((i) => i.id === 'consent')!.detail, /64명/);
   assert.ok(items.some((i) => i.id === 'adult'));
   assert.equal(applyCheck(m, items, true).state, 'needs_check');
-  const ok = { ...m, title: '빵 할인', body: '오세요', sendAt: t('24T11:00'), check: { adFlag: true, consent: true } };
+  const ok = { ...m, title: '빵 할인', body: '오세요', sendAt: t('24T11:00'), check: { consent: true } };
   const done = runCheck(ok, { ...ctx, store: { ...emptyStore, sender: '빵집', phone: '02' }, messages: [{ ...ok, id: 'y', name: '다른 광고' }] });
   assert.equal(remaining(done).length, 0);
   assert.ok(done.some((i) => i.id === 'sameday'));

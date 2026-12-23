@@ -165,6 +165,17 @@ main > h2 { margin: 32px 0 12px; }
 fieldset.field { margin-inline: 0; margin-bottom: 0; padding: 0; border: 0; min-width: 0; }
 .two-in.even { grid-template-columns: 1fr 1fr; }
 .two-in.even .field { margin-top: 0; min-width: 0; }
+.actions.gap { margin-top: 16px; }
+.actions .btn, .panel .actions .btn { margin-top: 0; }
+.panel .note { margin-top: 14px; }
+.confirm-box { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--beige); }
+.confirm-box .actions { margin-top: 14px; }
+.ad-mark { display: block; }
+.letter b + p + .ad-mark { margin-top: 10px; }
+.manual summary { min-height: 44px; display: flex; align-items: center; font-weight: 650; color: var(--brown); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.manual p { margin: 4px 0 12px; color: var(--muted); }
+.log > li { display: grid; justify-items: start; gap: 3px; padding: 14px 0; }
+.link { font-weight: 700; color: var(--brown); text-decoration: underline; text-underline-offset: 4px; }
 .choice { display: flex; flex-wrap: wrap; gap: 8px; }
 .choice button { min-height: 46px; padding: 0 16px; border: 1px solid #cbbf9f; border-radius: 12px; background: #fff; font-weight: 600; }
 .choice button[aria-pressed='true'] { background: var(--deep); border-color: var(--deep); color: #fff; }

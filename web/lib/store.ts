@@ -57,6 +57,13 @@ export function saveMessage(m: Message): boolean {
   return commit({ ...d, touched: true, messages });
 }
 
+/** 실제로 나간(또는 직접 보낸) 메시지로 표시한다. 이미 표시했으면 그대로 둔다. */
+export function markSent(id: string, at: string) {
+  const m = read().messages.find((x) => x.id === id);
+  if (!m || m.state === 'sent') return;
+  saveMessage({ ...m, state: 'sent', sendAt: at, missing: [], result: { delivered: null, coupons: null, sales: null, source: '아직 적지 않음' } });
+}
+
 /** 지우고, 되돌리는 함수를 돌려준다. */
 export function removeMessage(id: string): () => void {
   const at = read().messages.findIndex((m) => m.id === id);

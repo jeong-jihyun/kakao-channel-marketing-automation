@@ -3,14 +3,18 @@ import Link from 'next/link';
 import { ChevronRight, MessageSquarePlus, TicketCheck, UserCheck } from 'lucide-react';
 import { consentDeadline, consentStatus, kstDate, nextMessage, sentWithin, summarize } from '@/lib/core';
 import { count, dateLabel, dayLabel, percent, timeLabel, untilLabel, won } from '@/lib/format';
+import { activeSend, useSends } from '@/lib/sends';
 import { useAppData } from '@/lib/store';
+import { SendBadge } from '@/components/send';
 import { ConsentBadge, StateBadge, later } from '@/components/ui';
 
 export default function Home() {
   const data = useAppData()!;
+  const sends = useSends();
   const now = new Date();
   const today = kstDate(now);
   const next = nextMessage(data.messages, now);
+  const booked = next && activeSend(sends, next.id);
   const sum = summarize(sentWithin(data.messages, today, 30));
   const checks = data.messages.filter((m) => m.state === 'needs_check');
   const consents = data.consents.map((b) => ({ b, s: consentStatus(b, today) })).filter((x) => x.s !== 'ok');
@@ -28,8 +32,8 @@ export default function Home() {
                 <>
                   <p className="board-when">{dayLabel(next.sendAt!)} {timeLabel(next.sendAt!)}<span>{untilLabel(next.sendAt!, today)}</span></p>
                   <h2>{next.title}</h2>
-                  <p className="board-to">{next.target}에게 보낼 예정</p>
-                  <div className="board-foot"><StateBadge state={next.state} /><Link href={`/messages?id=${next.id}`} className="btn yellow">메시지 보기</Link></div>
+                  <p className="board-to">{booked ? (booked.mode === 'real' ? '이 시각에 저절로 나가요' : '이 시각에 시험 발송해요') : next.state === 'ready' ? '예약하면 이 시각에 저절로 나가요' : '점검을 마치면 예약할 수 있어요'}</p>
+                  <div className="board-foot">{booked ? <SendBadge s={booked} /> : <StateBadge state={next.state} />}<Link href={`/messages/${booked || next.state === 'ready' ? 'send' : 'check'}?id=${next.id}`} className="btn yellow">{booked ? '예약 보기' : next.state === 'ready' ? '자동 발송 예약' : '점검하기'}</Link></div>
                 </>
               ) : (
                 <>
