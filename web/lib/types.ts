@@ -21,6 +21,9 @@ export interface Message {
   updatedAt: string;
   missing: string[];
   result: Result | null;
+  /** 점검에서 사장님이 직접 확인한 것. 글을 고치면 사라져서 다시 확인한다 */
+  check?: { adFlag?: boolean; consent?: boolean; notAd?: boolean };
+  people?: number | null; // 보낼 사람 수 (예상 비용 계산용)
   sample?: boolean; // 예시 그대로인 것. 고치면 사라져 내 메시지가 된다
 }
 
@@ -42,6 +45,9 @@ export interface Store {
   phone: string;
   optOut: string;
   channelUrl: string;
+  unitPrice: string; // 한 건 값(원). 사장님이 확인해 적은 값만 쓴다
+  priceSource: string;
+  budget: string; // 한 달 메시지 예산(원)
 }
 
 /** 자주 쓰는 문구. [메뉴] 처럼 대괄호로 쓴 곳은 사장님이 채울 자리다. */

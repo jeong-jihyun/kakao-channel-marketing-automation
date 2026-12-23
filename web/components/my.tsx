@@ -9,7 +9,7 @@ const FIELDS: { key: keyof Store; label: string; hint: string; type?: string; ma
   { key: 'name', label: '가게 이름', hint: '화면에 보이는 이름이에요', max: 30 },
   { key: 'sender', label: '보내는 사람 이름', hint: '광고 메시지에 적을 가게나 회사 이름이에요', max: 40 },
   { key: 'phone', label: '보내는 사람 연락처', hint: '손님이 연락할 수 있는 번호예요', type: 'tel', max: 20 },
-  { key: 'optOut', label: '수신거부 방법', hint: '예: 채널 홈에서 채널 차단', max: 60 },
+  { key: 'optOut', label: '수신거부 방법', hint: '카카오가 자동으로 붙여 줘요. 따로 받는 번호가 있으면 적어 두세요', max: 60 },
   { key: 'channelUrl', label: '카카오톡 채널 주소', hint: '예: https://pf.kakao.com/_abcde', type: 'url', max: 100 },
 ];
 

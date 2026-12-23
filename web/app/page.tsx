@@ -58,8 +58,8 @@ export default function Home() {
             {todo === 0 ? <p className="quiet">지금은 확인할 일이 없어요.</p> : (
               <ul className="rows">
                 {checks.map((m) => (
-                  <li key={m.id}><Link href={`/messages?id=${m.id}`}>
-                    <div><StateBadge state={m.state} /><b>{m.name}</b><small>빠진 것: {m.missing.join(', ')}</small></div><ChevronRight aria-hidden />
+                  <li key={m.id}><Link href={`/messages/check?id=${m.id}`}>
+                    <div><StateBadge state={m.state} /><b>{m.name}</b><small>남은 것: {m.missing.join(', ')}</small></div><ChevronRight aria-hidden />
                   </Link></li>
                 ))}
                 {consents.map(({ b, s }) => (

@@ -60,12 +60,13 @@ function Detail({ m, heading }: { m: Message; heading?: boolean }) {
     <div className="detail">
       {heading && <h2>{m.name}</h2>}
       <div className="letter"><b>{m.title}</b><p>{m.body}</p></div>
-      {m.missing.length > 0 && <p className="note bad">빠진 것: {m.missing.join(', ')}</p>}
+      {m.missing.length > 0 && <p className="note bad">남은 것: {m.missing.join(', ')}</p>}
       <dl className="pairs">
         <div><dt>종류</dt><dd>{m.kind === 'ad' ? '광고 메시지' : '안내 메시지'}</dd></div>
         <div><dt>받을 사람</dt><dd>{m.target}</dd></div>
       </dl>
       <div className="actions">
+        {m.state !== 'sent' && <Link className="btn" href={`/messages/check?id=${m.id}`}>{m.state === 'ready' ? '점검 다시 보기' : '점검하기'}</Link>}
         {m.state !== 'sent' && <Link className="btn light" href={`/messages/write?id=${m.id}`}>고치기</Link>}
         <Link className="btn light" href={`/messages/write?copy=${m.id}`}>복사해서 새로 쓰기</Link>
         <button type="button" className="btn text" onClick={() => { const undo = removeMessage(m.id); toast('메시지를 지웠어요', { label: '되돌리기', run: undo }); }}>지우기</button>

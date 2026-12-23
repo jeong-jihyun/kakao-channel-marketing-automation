@@ -6,13 +6,13 @@ const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || u
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, timezoneId: 'America/New_York' });
 const errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 const see = (t) => p.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 4000 });
-await p.goto(base); await see('확인할 일이 4개');
+await p.goto(base); await see('확인할 일이 3개');
 await see('11:30'); // 기기 시간대가 달라도 한국 시각
 await p.getByRole('link', { name: '메시지 보기' }).click(); await see('오전 11시 30분부터');
 await p.getByRole('button', { name: /^보냄/ }).first().click();
 assert.equal(await p.locator('.rows > li').count(), 3);
 await p.getByRole('link', { name: '메시지 쓰기' }).click(); await see('문구 도움');
-await p.getByRole('button', { name: '저장하기' }).click(); await see('제목을 적어 주세요');
+await p.getByRole('button', { name: '저장만 하기' }).click(); await see('제목을 적어 주세요');
 await p.getByRole('button', { name: '문구 도움 받기' }).click(); await p.getByRole('button', { name: /쉬는 날 안내/ }).click(); await see('채울 곳이 남았어요'); await see('안내 메시지');
 assert.match(await p.getByLabel('내용', { exact: true }).inputValue(), /단골빵집 문을/);
 await p.getByLabel('제목').fill('화요일은 쉬어요'); await p.getByLabel('내용', { exact: true }).fill('수요일에 오시면 쿠폰을 드려요.'); await see('광고로 봐야 할 수 있어요');
@@ -20,7 +20,7 @@ await p.reload(); await see('쓰던 글을 불러왔어요'); assert.equal(await
 await p.getByRole('button', { name: '광고로 바꾸기' }).click();
 await p.getByRole('button', { name: '채널 친구 전체' }).click();
 await p.getByLabel('보낼 날짜').fill('2020-01-01'); await p.getByLabel('보낼 시각').fill('10:00');
-await p.getByRole('button', { name: '저장하기' }).click(); await see('지금보다 뒤의 날짜');
+await p.getByRole('button', { name: '저장만 하기' }).click(); await see('지금보다 뒤의 날짜');
 await p.getByLabel('보낼 날짜').fill('2099-01-01');
 await p.getByRole('button', { name: '내 문구에 담기' }).click(); await p.getByRole('button', { name: '문구 도움 받기' }).click(); await p.getByRole('button', { name: '내 문구 1' }).click();
 await p.getByRole('button', { name: 'AI 초안' }).click(); await p.getByLabel('무엇을 알리고 싶나요?').fill('소금빵 2+1');
@@ -28,9 +28,15 @@ await p.route('**/api/draft', (r) => r.fulfill({ json: { drafts: [{ title: '초�
 await p.getByRole('button', { name: '초안 3개 받기' }).click(); await p.getByRole('button', { name: /초안 제목/ }).click();
 assert.equal(await p.getByLabel('제목').inputValue(), '초안 제목');
 await p.getByRole('button', { name: '되돌리기' }).click(); assert.equal(await p.getByLabel('제목').inputValue(), '화요일은 쉬어요');
-await p.getByRole('button', { name: '저장하기' }).click(); await see('메시지를 저장했어요'); await see('1월 1일 (목) 10:00');
+await p.getByRole('button', { name: '저장하고 점검하기' }).click(); await see('보내기 전 점검'); await see('3가지가 남았어요'.replace('3', '2'));
+await p.getByRole('button', { name: '직접 고르기' }).click(); await p.getByLabel('보낼 시각').fill('21:30'); await p.getByRole('button', { name: '이 시각으로 정하기' }).click(); await see('저녁 8시 50분까지만'); await see('3가지가 남았어요');
+await p.getByRole('button', { name: /20:50/ }).click(); await see('2가지가 남았어요');
+await p.getByLabel(/광고성 메시지/).check(); await p.getByLabel(/받겠다고 한 손님/).check();
+await p.getByLabel('보낼 사람 수').fill('1,240'); await p.getByLabel('한 건 값').fill('15'); await p.getByLabel('한 달 예산').fill('1,000'); await p.getByLabel('값을 확인한 곳').click(); await see('18,600원'); await see('17,600원 많아요');
+await p.reload(); await see('18,600원');
+await p.getByRole('button', { name: '점검 마치기' }).click(); await see('점검을 마쳤어요'); await see('보낼 준비 됨'); await see('1월 1일 (목) 20:50');
 await p.reload(); await see('수요일에 오시면');
-await p.getByRole('link', { name: '고치기' }).filter({ visible: true }).click(); await p.getByLabel('제목').fill('수요일에 만나요'); await p.getByRole('button', { name: '저장하기' }).click(); await see('수요일에 만나요');
+await p.getByRole('link', { name: '고치기' }).filter({ visible: true }).click(); await p.getByLabel('제목').fill('수요일에 만나요'); await p.getByRole('button', { name: '저장만 하기' }).click(); await see('수요일에 만나요');
 await p.getByRole('button', { name: '지우기' }).filter({ visible: true }).click(); await see('메시지를 지웠어요'); assert.equal(await p.locator('.rows > li').count(), 6);
 await p.getByRole('button', { name: '되돌리기' }).click(); assert.equal(await p.locator('.rows > li').count(), 7);
 await p.getByRole('link', { name: '성과' }).click(); await see('1,500,000원');

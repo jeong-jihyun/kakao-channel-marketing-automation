@@ -78,7 +78,7 @@ export function removeTemplate(id: string): () => void {
 /** 예시만 지운다. 직접 쓰거나 고친 것은 남긴다. */
 export function clearSample(): boolean {
   const d = read();
-  const store = d.store.name === sampleStore.name ? { ...d.store, name: '' } : d.store;
+  const store = Object.fromEntries(Object.entries(d.store).map(([k, v]) => [k, v === sampleStore[k as keyof Store] ? '' : v])) as unknown as Store;
   return commit({ ...d, sample: false, touched: true, store, messages: d.messages.filter((m) => !m.sample), consents: d.consents.filter((c) => !c.sample) });
 }
 /** 내 기록은 그대로 두고 예시를 뒤에 붙인다. */
@@ -88,7 +88,7 @@ export function restoreSample(): boolean {
   const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
   return commit({
     ...d, sample: true, touched: d.messages.length + d.consents.length > 0,
-    store: { ...d.store, name: d.store.name || sampleStore.name },
+    store: Object.values(d.store).some(Boolean) ? d.store : sampleStore,
     messages: [...d.messages, ...s.messages.filter((m) => !has(d.messages, m.id))],
     consents: [...d.consents, ...s.consents.filter((c) => !has(d.consents, c.id))],
   });

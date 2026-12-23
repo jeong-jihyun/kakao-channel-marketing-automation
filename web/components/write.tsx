@@ -53,17 +53,18 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
     if (before.title || before.body) toast('문구를 바꿨어요', { label: '되돌리기', run: () => { setForm(before); keepWriting(draftKey, before); } });
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const goCheck = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value !== 'later';
     const found = checkForm(form, new Date());
     setErrors(found);
     const first = Object.keys(found)[0];
     if (first) { document.getElementById(first === 'when' ? 'w-date' : `w-${first}`)?.focus(); return; }
-    const m = toMessage(form, id ?? crypto.randomUUID(), new Date());
+    const m = { ...toMessage(form, id ?? crypto.randomUUID(), new Date()), people: source?.people ?? null };
     if (!saveMessage(m)) { toast('이 브라우저에서는 저장할 수 없어요. 사생활 보호 모드를 꺼 주세요'); return; }
     keepWriting(draftKey, null);
     toast('메시지를 저장했어요');
-    router.push(`/messages?id=${m.id}`);
+    router.push(`/messages${goCheck ? '/check' : ''}?id=${m.id}`);
   };
 
   const saveAsMine = () => {
@@ -131,8 +132,9 @@ function Editor({ id, copy }: { id: string | null; copy: string | null }) {
           </div>
 
           <div className="form-foot">
-            <button className="btn" type="submit">저장하기</button>
-            <button className="btn light" type="button" onClick={saveAsMine}>내 문구에 담기</button>
+            <button className="btn" type="submit">저장하고 점검하기</button>
+            <button className="btn light" type="submit" value="later">저장만 하기</button>
+            <button className="btn text brown" type="button" onClick={saveAsMine}>내 문구에 담기</button>
           </div>
         </form>
       </div>
