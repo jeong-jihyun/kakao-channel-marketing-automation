@@ -1,0 +1,1 @@
+{"base":"http://localhost:3000","pages":["/","/messages","/consent","/results","/my"],"sizes":[[320,640],[390,844],[884,1104],[1440,900]],"outDir":"layout-check"}
