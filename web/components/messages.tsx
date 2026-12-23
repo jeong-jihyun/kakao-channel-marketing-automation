@@ -62,7 +62,7 @@ export function Messages() {
 function Detail({ m, heading }: { m: Message; heading?: boolean }) {
   const sends = useSends();
   const active = activeSend(sends, m.id);
-  const done = doneSend(sends, m.id);
+  const done = doneSend(sends, m);
   return (
     <div className="detail">
       {heading && <h2>{m.name}</h2>}

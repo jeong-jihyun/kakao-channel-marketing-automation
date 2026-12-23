@@ -32,7 +32,7 @@ function Body({ m, data }: { m: Message; data: AppData }) {
   const left = remaining(runCheck(m, { store: data.store, consents: data.consents, messages: data.messages, now }));
   const active = activeSend(sends, m.id);
   const history = sends.sends.filter((s) => s.message_id === m.id && s !== active);
-  const done = active ? null : doneSend(sends, m.id);
+  const done = active ? null : doneSend(sends, m);
   return (
     <>
       <PageHead title="보내기">{m.name}</PageHead>

@@ -54,7 +54,8 @@ export const schedule = (m: Message, mode: 'test' | 'real', sendAt: string | nul
   ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt, shopName, coupon: m.coupon ?? null, couponDays: m.couponDays ?? 14 }) });
 export const useCoupon = (number: string, amount: number) => ask('/api/coupon', { method: 'POST', body: JSON.stringify({ number, amount }) });
 export const undoCoupon = (number: string) => ask(`/api/coupon?number=${number}`, { method: 'DELETE' });
-export const doneSend = (d: SendData, id: string) => d.sends.find((s) => s.message_id === id && s.status === 'sent') ?? null;
+/** 메시지에 쿠폰을 넣은 뒤에는, 쿠폰 없이 했던 예전 시험을 이어 가지 않는다. */
+export const doneSend = (d: SendData, m: Message) => d.sends.find((s) => s.message_id === m.id && s.status === 'sent' && (s.mode === 'real' || !m.coupon || !!s.coupon)) ?? null;
 
 /** 가게에서 처리한 쿠폰을 성과에 더한다. 사장님이 직접 적은 값이 있으면 그 값이 먼저다. */
 export function withCoupons(messages: Message[], sends: Send[]): Message[] {
