@@ -5,6 +5,7 @@ import { emptyStore, makeSample, sampleStore } from './sample.ts';
 import type { AppData, ConsentBatch, Message, Store, Template } from './types.ts';
 
 const KEY = 'dangoltalk.v1';
+const WRITING = 'dangoltalk.writing';
 let data: AppData | null = null;
 const listeners = new Set<() => void>();
 
@@ -24,10 +25,28 @@ function initial(): AppData {
   return { sample: true, touched: false, store: sampleStore, templates: [], ...makeSample(today) };
 }
 
+const saved = new Set<() => void>();
+/** 사용자가 바꿨을 때만 부른다. 서버에서 받아 온 것은 부르지 않는다. */
+export const onCommit = (f: () => void) => { saved.add(f); return () => { saved.delete(f); }; };
+
 const read = () => (data ??= initial());
 
-/** 저장에 성공하면 true. 사생활 보호 모드 등에서는 false. */
+export const peek = () => read();
+/** 서버에서 받은 기록으로 바꾼다. */
+export const replaceData = (d: AppData) => write({ ...d, store: { ...emptyStore, ...d.store } });
+/** 이 기기의 기록을 지우고 예시로 돌아간다. */
+export function resetData() {
+  try { localStorage.removeItem(KEY); localStorage.removeItem(WRITING); } catch { /* 지울 것이 없다 */ }
+  data = null; listeners.forEach((l) => l());
+}
+
 function commit(next: AppData): boolean {
+  const ok = write(next);
+  saved.forEach((f) => f());
+  return ok;
+}
+/** 저장에 성공하면 true. 사생활 보호 모드 등에서는 false. */
+function write(next: AppData): boolean {
   data = next;
   listeners.forEach((l) => l());
   try {
@@ -115,7 +134,6 @@ export function restoreSample(): boolean {
 }
 
 /** 쓰다 만 글. 화면을 나가도 남겨 두었다가 다시 불러온다. */
-const WRITING = 'dangoltalk.writing';
 export function loadWriting<T>(key: string): T | null {
   try { const w = JSON.parse(localStorage.getItem(WRITING) ?? 'null'); return w?.key === key ? w.form : null; } catch { return null; }
 }

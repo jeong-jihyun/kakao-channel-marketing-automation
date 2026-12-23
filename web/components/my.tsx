@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { clearSample, restoreSample, saveStore, useAppData } from '@/lib/store';
 import type { Store } from '@/lib/types';
 import { Connect } from './connect';
-import { MyKakao } from './kakao';
+import { useSends } from '@/lib/sends';
+import { Account } from './kakao';
 import { toast } from './toast';
 import { PageHead } from './ui';
 
@@ -25,17 +26,18 @@ function check(s: Store): Partial<Record<keyof Store, string>> {
 
 export function My() {
   const data = useAppData()!;
+  const { login } = useSends();
   return (
     <>
       <PageHead title="마이">메시지에 들어갈 가게 정보를 적어 두세요.</PageHead>
+      <Account />
       <div className="cols">
         <StoreForm key={JSON.stringify(data.store)} store={data.store} />
         <div className="stack">
-          <MyKakao />
           <Connect />
           <section className="panel" id="sample">
             <h2>{data.sample ? '예시 데이터를 보고 있어요' : '내 데이터를 쓰고 있어요'}</h2>
-            <p>{data.sample ? '예시 메시지와 손님 수, 매출이 섞여 있어요. 지워도 직접 쓰거나 고친 것은 남아요.' : '기록은 지금 이 기기에만 저장돼요. 예시를 다시 불러와도 내 기록은 그대로 있어요.'}</p>
+            <p>{data.sample ? '예시 메시지와 손님 수, 매출이 섞여 있어요. 지워도 직접 쓰거나 고친 것은 남아요.' : `${login ? '기록은 서버에 저장돼요.' : '기록은 지금 이 기기에만 저장돼요.'} 예시를 다시 불러와도 내 기록은 그대로 있어요.`}</p>
             {data.sample
               ? <button type="button" className="btn light" onClick={() => { clearSample(); toast('예시를 지웠어요'); }}>예시 지우고 시작하기</button>
               : <button type="button" className="btn light" onClick={() => { restoreSample(); toast('예시를 다시 불러왔어요'); }}>예시 다시 보기</button>}

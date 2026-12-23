@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChartNoAxesColumn, House, MessageSquareText, Store, UserCheck } from 'lucide-react';
 import { useAppData } from '@/lib/store';
+import { useEffect } from 'react';
+import { startSync } from '@/lib/sync';
 import { ToastHost } from './toast';
 
 const TABS = [
@@ -16,7 +18,9 @@ const TABS = [
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const data = useAppData();
-  if (path.startsWith('/c/')) return <main id="main" className="guest">{children}</main>; // 손님이 보는 화면에는 메뉴가 없다
+  const guest = path.startsWith('/c/');
+  useEffect(() => (guest ? undefined : startSync()), [guest]);
+  if (guest) return <main id="main" className="guest">{children}</main>; // 손님이 보는 화면에는 메뉴가 없다
   return (
     <div className="shell">
       <a className="skip" href="#main">본문으로 건너뛰기</a>

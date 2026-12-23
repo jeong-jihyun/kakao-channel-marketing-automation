@@ -8,10 +8,11 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   if (!kakaoReady()) return Response.redirect(new URL('/my?kakao=off', url), 303);
   const back = url.searchParams.get('back') ?? '';
+  const talk = url.searchParams.get('talk') === '1';
   const state = randomBytes(16).toString('hex');
   // 돌아갈 곳은 이 앱의 화면만 허락한다
-  (await cookies()).set('dt_kakao', JSON.stringify({ state, back: /^\/(my|messages\/send\?id=[\w-]+)$/.test(back) ? back : '/my' }), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/kakao', maxAge: 600 });
-  return Response.redirect(loginUrl(new URL('/api/kakao/callback', url).href, state), 303);
+  (await cookies()).set('dt_kakao', JSON.stringify({ state, talk, back: /^\/(my|messages\/send\?id=[\w-]+)$/.test(back) ? back : '/my' }), { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/api/kakao', maxAge: 600 });
+  return Response.redirect(loginUrl(new URL('/api/kakao/callback', url).href, state, talk), 303);
 }
 
 export async function DELETE(req: Request) {

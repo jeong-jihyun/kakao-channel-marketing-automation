@@ -2,7 +2,7 @@ import { fail, failFrom, readToken, rpc, sameOrigin, withShop } from '@/lib/serv
 import { kakaoReady } from '@/lib/kakao';
 import { BODY_MAX, TITLE_MAX } from '@/lib/writing';
 
-const EMPTY = { connected: null, kakao: false, sends: [] };
+const EMPTY = { connected: null, login: false, kakao: false, sends: [] };
 
 export async function GET() {
   const token = await readToken();

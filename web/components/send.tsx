@@ -118,7 +118,7 @@ function Ready({ m, data, connected, kakao, again }: { m: Message; data: AppData
             </div>
           ) : (
             <div className="actions gap">
-              <a className={connected || again ? 'btn light' : 'btn'} href={`/api/kakao?back=${encodeURIComponent(`/messages/send?id=${m.id}`)}`}>카카오 로그인</a>
+              <a className={connected || again ? 'btn light' : 'btn'} href={`/api/kakao?talk=1&back=${encodeURIComponent(`/messages/send?id=${m.id}`)}`}>카카오 로그인</a>
               <button type="button" className="btn text go" disabled={busy} onClick={() => run('test', null, '시험으로 보냈어요')}>로그인 없이 시험하기</button>
             </div>
           )}

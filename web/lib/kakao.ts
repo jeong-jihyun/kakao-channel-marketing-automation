@@ -1,4 +1,5 @@
 // 사장님 본인 카카오톡(나와의 채팅)으로 보내기. 규격: https://developers.kakao.com/docs/ko/kakaotalk-message/rest-api
+import { createHmac } from 'node:crypto';
 import type { SendResult } from './sendgo.ts';
 
 type Fetch = typeof fetch;
@@ -11,8 +12,9 @@ const id = () => process.env.KAKAO_CLIENT_ID ?? '';
 const secret = () => process.env.KAKAO_CLIENT_SECRET ?? '';
 export const kakaoReady = () => id() !== '' && secret() !== '';
 
-export function loginUrl(redirect: string, state: string): string {
-  return `https://kauth.kakao.com/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: id(), redirect_uri: redirect, state, scope: 'profile_nickname,talk_message' })}`;
+/** talk 이면 '카카오톡 메시지 전송' 동의까지 받는다. */
+export function loginUrl(redirect: string, state: string, talk: boolean): string {
+  return `https://kauth.kakao.com/oauth/authorize?${new URLSearchParams({ response_type: 'code', client_id: id(), redirect_uri: redirect, state, ...(talk ? { scope: 'profile_nickname,talk_message' } : {}) })}`;
 }
 
 class KakaoError extends Error { status: number; constructor(status: number, message: string) { super(message); this.status = status; } }
@@ -24,6 +26,14 @@ async function token(f: Fetch, body: Record<string, string>): Promise<Tokens> {
   return { access: d.access_token, refresh: typeof d.refresh_token === 'string' ? d.refresh_token : null, scope: d.scope ?? '' };
 }
 export const exchange = (code: string, redirect: string, f: Fetch = fetch) => token(f, { grant_type: 'authorization_code', code, redirect_uri: redirect });
+
+/** 카카오 회원번호를 그대로 두지 않고, 서버 비밀로 섞은 값으로 가게 주인을 구분한다. */
+export async function ownerOf(access: string, f: Fetch = fetch): Promise<string> {
+  const res = await f('https://kapi.kakao.com/v1/user/access_token_info', { headers: { Authorization: `Bearer ${access}` }, signal: AbortSignal.timeout(10_000) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok || !Number.isInteger(d.id)) throw new KakaoError(res.status, '회원번호를 받지 못했어요');
+  return createHmac('sha256', secret()).update(`dangoltalk:${d.id}`).digest('hex');
+}
 
 /** 카카오 글 틀은 200자까지다. 쿠폰은 빠지지 않게 남기고 본문을 줄인다. 전체 글은 버튼을 누르면 보인다. */
 export function talkText(m: Pick<MyTalk, 'title' | 'body' | 'coupon'>): string {

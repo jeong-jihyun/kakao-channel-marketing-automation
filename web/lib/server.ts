@@ -20,6 +20,8 @@ export async function rpc<T>(name: string, args: Record<string, unknown> = {}): 
 
 const MESSAGES: Record<string, [number, string]> = {
   NOT_CONNECTED: [409, '발송 연결이 아직 없어요. 마이 화면에서 연결해 주세요'],
+  CONFLICT: [409, '다른 기기에서 먼저 저장했어요'],
+  TOO_BIG: [413, '기록이 너무 많아 저장하지 못했어요'],
   NO_KAKAO: [409, '내 카카오톡을 먼저 연결해 주세요'],
   CLOSED_TIME: [409, '카카오 광고는 아침 8시부터 저녁 8시 50분까지만 보낼 수 있어요'],
   PAST_TIME: [409, '이미 지난 시각이에요. 보낼 시각을 다시 골라 주세요'],
@@ -48,11 +50,13 @@ export function sameOrigin(req: Request): boolean {
 }
 
 export const readToken = async () => (await cookies()).get(COOKIE)?.value ?? null;
-const keep = async (token: string) => (await cookies()).set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365 });
+export const keepToken = async (token: string) => (await cookies()).set(COOKIE, token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 365 });
+
+export const dropToken = async () => (await cookies()).delete({ name: COOKIE, path: '/' });
 
 /** 이 기기의 가게로 일을 한다. 가게가 없거나 지워졌으면 새로 만든다. */
 export async function withShop<T>(job: (token: string) => Promise<T>): Promise<T> {
-  const open = async () => { const t = await rpc<string>('open'); await keep(t); return t; };
+  const open = async () => { const t = await rpc<string>('open'); await keepToken(t); return t; };
   const had = await readToken();
   if (!had) return job(await open());
   try { return await job(had); } catch (e) { if (e instanceof RpcError && e.code === 'NO_SHOP') return job(await open()); throw e; }

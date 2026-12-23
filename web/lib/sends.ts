@@ -7,9 +7,9 @@ export type SendStatus = 'scheduled' | 'sending' | 'sent' | 'failed' | 'unknown'
 /** test: 앱 안에서만, me: 내 카카오톡으로, real: 채널 친구에게 */
 export type Mode = 'test' | 'me' | 'real';
 export interface Send { id: string; message_id: string; mode: Mode; title: string; send_at: string; status: SendStatus; error: string | null; finished_at: string | null; created_at: string; code: string; coupon: string | null; taken: number; used: number; sales: number }
-export interface SendData { connected: string | null; kakao: boolean; kakaoReady: boolean; sends: Send[]; ready: boolean }
+export interface SendData { connected: string | null; login: boolean; kakao: boolean; kakaoReady: boolean; sends: Send[]; ready: boolean }
 
-const START: SendData = { connected: null, kakao: false, kakaoReady: false, sends: [], ready: false };
+const START: SendData = { connected: null, login: false, kakao: false, kakaoReady: false, sends: [], ready: false };
 let data = START;
 const listeners = new Set<() => void>();
 const set = (d: SendData) => { data = d; listeners.forEach((l) => l()); };

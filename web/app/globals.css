@@ -180,6 +180,10 @@ ol { list-style: none; margin: 0; padding: 0; }
 .inline-detail { padding: 2px 0 22px; }
 .side-detail { display: none; }
 
+.account { margin-bottom: 28px; }
+.account:not(.box) { padding-bottom: 24px; border-bottom: 1px solid var(--line); }
+.account:not(.box) > p { color: var(--muted); }
+
 /* 입력 */
 .field { margin-top: 22px; }
 fieldset.field { margin-inline: 0; margin-bottom: 0; padding: 0; border: 0; min-width: 0; }
