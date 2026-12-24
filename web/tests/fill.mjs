@@ -11,7 +11,7 @@ const guide = async () => { await p.goto(`${base}/guide`); await see('소식 메
 await p.goto(`${base}/messages`); await p.getByRole('link', { name: '사용 순서' }).click(); await see('데이터를 채우고');
 const t0 = Date.now(); await p.getByRole('button', { name: '시험 데이터 채우기' }).click(); await see('시험 데이터를 가득 채웠어요'); console.log(`채우기 ${Date.now() - t0}ms`);
 await see('시험 손님 87명'); await see('시험 쿠폰 49장'); await shot(1, p, true);
-await p.getByRole('link', { name: '동의 기록 보기' }).click(); await see('확인할 것'); assert.equal(await p.locator('.cards > li').count(), 17); await shot(2);
+await p.getByRole('link', { name: '동의 기록 보기' }).click(); await p.waitForURL(/consent/); await p.locator('.cards > li').first().waitFor(); assert.equal(await p.locator('.cards > li').count(), 17); await shot(2);
 await guide(); await p.getByRole('link', { name: '메시지 보기', exact: true }).click(); await see('준비 11'); await shot(3);
 await guide(); await p.getByRole('link', { name: '잘못된 예시 고쳐 보기' }).click(); await see('아침 8시부터'); await shot(4);
 await guide(); await p.getByRole('link', { name: '예약된 메시지 보기' }).click(); await see('이 시각에 시험 발송해요'); await shot(5);

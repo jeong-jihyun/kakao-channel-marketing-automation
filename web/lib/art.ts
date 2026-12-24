@@ -3,10 +3,12 @@
 import { benefit, type Kind } from './event.ts';
 
 export const SIZE = 720;
+// 바탕은 늘 흰색, 글자는 진한 갈색. 고른 색(fill)과 곁들이는 색(point)은 그림의 10% 안팎만 쓴다.
+const INK = '#2b2523';
 export const COLORS = [
-  { name: '자몽', fill: '#ff7565', on: '#2b2523', deep: '#b23425', point: '#ffe08a' },
-  { name: '오렌지', fill: '#f58220', on: '#2b2523', deep: '#b04c05', point: '#ffe9a8' },
-  { name: '노랑', fill: '#ffc93c', on: '#2b2523', deep: '#2b2523', point: '#f2604f' },
+  { name: '자몽', fill: '#ff7565', point: '#ffc93c' },
+  { name: '오렌지', fill: '#f58220', point: '#ffc93c' },
+  { name: '노랑', fill: '#ffc93c', point: '#ff7565' },
 ];
 export const TEMPLATES = [
   { id: 'plain', name: '깔끔한 기본', when: '어디에나 무난해요', color: 0, head: '오랜만이에요, 또 만나요' },
@@ -46,46 +48,51 @@ function cover(c: C, img: HTMLImageElement, x: number, y: number, w: number, h: 
   const k = Math.max(w / img.naturalWidth, h / img.naturalHeight); const sw = w / k, sh = h / k;
   c.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h);
 }
-function bowl(c: C, x: number, y: number, k: number, color: string) {
-  c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = color; c.strokeStyle = color; c.lineCap = 'round'; c.lineWidth = 2.4;
-  c.globalAlpha = 0.75; for (const [px, py] of [[14, 0], [26, -4], [38, 0]]) { c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px - 4, py + 5, px, py + 10); c.quadraticCurveTo(px + 4, py + 15, px, py + 20); c.stroke(); }
-  c.globalAlpha = 1; c.beginPath(); c.arc(26, 26, 26, 0, Math.PI); c.fill(); c.beginPath(); c.roundRect(16, 49, 20, 5, 2); c.fill(); c.restore();
+function bowl(c: C, x: number, y: number, k: number, color: string, steam: string) {
+  c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = color; c.strokeStyle = steam; c.lineCap = 'round'; c.lineWidth = 2.4;
+  for (const [px, py] of [[14, 0], [26, -4], [38, 0]]) { c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px - 4, py + 5, px, py + 10); c.quadraticCurveTo(px + 4, py + 15, px, py + 20); c.stroke(); }
+  c.beginPath(); c.arc(26, 26, 26, 0, Math.PI); c.fill(); c.beginPath(); c.roundRect(16, 49, 20, 5, 2); c.fill(); c.restore();
 }
 
 export function draw(canvas: HTMLCanvasElement, a: ArtInput) {
   const c = canvas.getContext('2d')!; canvas.width = canvas.height = SIZE;
   const p = COLORS[a.color] ?? COLORS[0]; const b = benefit(a); const M = 58; const W = SIZE - M * 2;
-  const name = (color: string, x = M, y = M) => {
-    if (a.logo) { c.save(); c.beginPath(); c.arc(x + 40, y + 24, 40, 0, 7); c.clip(); c.fillStyle = '#fff'; c.fillRect(x, y - 16, 80, 80); cover(c, a.logo, x, y - 16, 80, 80); c.restore(); x += 98; }
-    text(c, a.shop, x, y, { size: 40, weight: 700, max: SIZE - M - x, color });
+  const name = () => {
+    let x = M;
+    if (a.logo) { c.save(); c.beginPath(); c.arc(x + 40, M + 24, 40, 0, 7); c.clip(); cover(c, a.logo, x, M - 16, 80, 80); c.restore(); x += 98; }
+    text(c, a.shop, x, M, { size: 40, weight: 700, max: 470 - x, color: INK });
   };
-  const foot = (color: string) => { const h = a.head ? text(c, a.head, M, SIZE - M, { size: 38, weight: 500, max: W, color, bottom: true }) + 12 : 0; text(c, b, M, SIZE - M - h, { size: 98, weight: 800, max: W, rows: 2, color, bottom: true }); };
-  c.fillStyle = p.fill; c.fillRect(0, 0, SIZE, SIZE);
+  const foot = () => { const h = a.head ? text(c, a.head, M, SIZE - M, { size: 38, weight: 500, max: W, color: INK, bottom: true }) + 12 : 0; return h + text(c, b, M, SIZE - M - h, { size: 98, weight: 800, max: W, rows: 2, color: INK, bottom: true }); };
+  const dot = (x: number, y: number, r: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE);
   if (a.tpl === 'big') {
-    c.fillStyle = '#fff'; c.fillRect(0, 530, SIZE, 190); name(p.on);
-    text(c, b, M, 512, { size: 150, weight: 800, max: W, rows: 2, color: p.on, bottom: true });
-    if (a.head) text(c, a.head, M, 598, { size: 44, weight: 700, max: W, color: p.deep });
+    name(); const h = text(c, b, M, 520, { size: 150, weight: 800, max: W, rows: 2, color: INK, bottom: true });
+    c.fillStyle = p.fill; c.fillRect(M, 548, W, 26); c.fillStyle = p.point; c.fillRect(M, 520 - h - 34, 96, 14);
+    if (a.head) text(c, a.head, M, 606, { size: 44, weight: 700, max: W, color: INK });
   } else if (a.tpl === 'photo') {
-    if (a.photo) cover(c, a.photo, 0, 0, SIZE, 400); else bowl(c, 235, 120, 4.8, p.point);
-    c.fillStyle = '#fff'; c.fillRect(0, 400, SIZE, 320);
-    const h = text(c, b, M, 432, { size: 88, weight: 800, max: W, color: p.deep });
-    if (a.head) text(c, a.head, M, 432 + h + 8, { size: 40, weight: 500, max: W, color: '#2b2523' });
-    text(c, a.shop, M, SIZE - 44, { size: 34, weight: 700, max: W, color: '#2b2523', bottom: true });
+    if (a.photo) cover(c, a.photo, 0, 0, SIZE, 400); else { c.fillStyle = '#f5f2f0'; c.fillRect(0, 0, SIZE, 400); bowl(c, 255, 110, 4, p.fill, p.point); }
+    c.fillStyle = p.fill; c.fillRect(0, 400, SIZE, 14);
+    const h = text(c, b, M, 440, { size: 88, weight: 800, max: W, color: INK });
+    if (a.head) text(c, a.head, M, 440 + h + 6, { size: 40, weight: 500, max: W, color: INK });
+    text(c, a.shop, M, SIZE - 40, { size: 34, weight: 700, max: W, color: INK, bottom: true });
   } else if (a.tpl === 'ticket') {
-    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(52, 130, 616, 460, 32); c.fill();
-    c.fillStyle = p.fill; for (const x of [52, 668]) for (const y of [246, 474]) { c.beginPath(); c.arc(x, y, 20, 0, 7); c.fill(); }
-    c.strokeStyle = p.fill; c.lineWidth = 4; c.setLineDash([12, 10]); for (const y of [246, 474]) { c.beginPath(); c.moveTo(92, y); c.lineTo(628, y); c.stroke(); } c.setLineDash([]);
-    text(c, a.shop, 360, 164, { size: 42, weight: 700, max: 500, color: '#2b2523', center: true });
+    const back = '#f5f2f0'; c.fillStyle = back; c.fillRect(0, 0, SIZE, SIZE);
+    c.save(); c.beginPath(); c.roundRect(52, 110, 616, 500, 32); c.clip(); c.fillStyle = '#fff'; c.fillRect(52, 110, 616, 500); c.fillStyle = p.fill; c.fillRect(52, 110, 616, 36); c.restore();
+    for (const x of [52, 668]) for (const y of [256, 484]) dot(x, y, 20, back);
+    c.strokeStyle = p.fill; c.lineWidth = 4; c.setLineDash([12, 10]); for (const y of [256, 484]) { c.beginPath(); c.moveTo(92, y); c.lineTo(628, y); c.stroke(); } c.setLineDash([]);
+    text(c, a.shop, 360, 178, { size: 42, weight: 700, max: 500, color: INK, center: true });
     c.font = `800 92px ${FONT}`; const two = lines(c, b, 520).length > 1;
-    text(c, b, 360, two ? 270 : 306, { size: 92, weight: 800, max: 520, rows: 2, color: p.deep, center: true });
-    if (a.head) text(c, a.head, 360, 508, { size: 36, weight: 500, max: 520, color: '#2b2523', center: true });
+    text(c, b, 360, two ? 270 : 316, { size: 92, weight: 800, max: 520, rows: 2, color: INK, center: true });
+    if (a.head) text(c, a.head, 360, 522, { size: 36, weight: 500, max: 520, color: INK, center: true });
+  } else if (a.tpl === 'bowl') {
+    bowl(c, 410, 100, 4.8, p.fill, p.point); name(); foot();
+  } else if (a.tpl === 'snow') {
+    c.fillStyle = p.fill; c.beginPath(); c.moveTo(590, 96); c.lineTo(660, 210); c.lineTo(626, 210); c.lineTo(682, 326); c.lineTo(498, 326); c.lineTo(554, 210); c.lineTo(520, 210); c.closePath(); c.fill(); c.fillRect(574, 326, 32, 40);
+    for (const [x, y, r] of [[96, 216, 11], [212, 172, 8], [327, 245, 13], [446, 170, 9], [154, 330, 9], [270, 352, 8], [413, 330, 10]]) dot(x, y, r, p.point);
+    name(); foot();
   } else {
-    if (a.tpl === 'bowl') bowl(c, 390, 96, 5.2, p.point);
-    if (a.tpl === 'snow') {
-      c.fillStyle = p.point; for (const [x, y, r] of [[86, 216, 10], [202, 162, 7], [317, 245, 12], [418, 100, 8], [144, 340, 8], [260, 372, 7], [403, 330, 9], [470, 210, 8]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-      c.beginPath(); c.moveTo(590, 96); c.lineTo(660, 210); c.lineTo(626, 210); c.lineTo(682, 326); c.lineTo(498, 326); c.lineTo(554, 210); c.lineTo(520, 210); c.closePath(); c.fill(); c.fillRect(574, 326, 32, 40);
-    }
-    name(p.on); foot(p.on);
+    c.fillStyle = p.fill; c.beginPath(); c.moveTo(SIZE, 0); c.arc(SIZE, 0, 230, Math.PI / 2, Math.PI); c.closePath(); c.fill(); dot(470, 214, 22, p.point);
+    name(); const h = foot(); c.fillStyle = p.fill; c.fillRect(M, SIZE - M - h - 34, 72, 14);
   }
 }
 /** 받은 시안은 자르지 않고 흰 바탕 정사각형에 맞춰 넣는다 */
