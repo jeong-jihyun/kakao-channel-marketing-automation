@@ -28,12 +28,13 @@ function useLoad<T>(url: string | null, soon: (d: T) => boolean): State<T> {
     const wake = () => { if (document.visibilityState === 'visible') void reload(); };
     document.addEventListener('visibilitychange', wake); return () => document.removeEventListener('visibilitychange', wake);
   }, [reload]);
-  const near = data ? soon(data) : false;
-  useEffect(() => { if (!near) return; const t = setInterval(() => { if (document.visibilityState === 'visible') void reload(); }, 5000); return () => clearInterval(t); }, [near, reload]);
+  // 예약 시각은 화면을 켜 둔 사이에 다가온다. 그래서 5초마다 지금 시각으로 다시 따진다
+  useEffect(() => { if (!data) return; const t = setInterval(() => { if (document.visibilityState === 'visible' && soon(data)) void reload(); }, 5000); return () => clearInterval(t); }, [data, soon, reload]);
   return { data, error, reload };
 }
 const moving = (e: EventData) => e.sendStatus === 'sending' || (e.sendStatus === 'scheduled' && Date.parse(e.sendAt!) - Date.now() < 120_000);
-export const useEvents = () => useLoad<EventList>('/api/event', (d) => d.events.some(moving));
+const anyMoving = (d: EventList) => d.events.some(moving);
+export const useEvents = () => useLoad<EventList>('/api/event', anyMoving);
 export const useEvent = (id: string | null) => useLoad<EventData>(id && `/api/event?id=${id}`, moving);
 
 export async function copy(text: string): Promise<boolean> { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } }

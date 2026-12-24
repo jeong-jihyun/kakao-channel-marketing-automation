@@ -30,7 +30,9 @@ await p.locator('#p-file').setInputFiles('tests/people.xlsx'); await see(p, '6�
 await p.getByLabel(/광고를 받겠다고/).check(); await tap(p, '명단 올리기'); await see(p, '4명에게 보낼 수'); await see(p, '중복 1, 틀린 번호 1'); await shot(p, '05-people');
 await tap(p, '보낼 때 정하기'); await tap(p, /켜짐/); await see(p, '연결하지 않았어요'); await shot(p, '06-real-off'); await tap(p, /꺼짐/);
 await tap(p, '예약하기'); await see(p, '예약했어요'); await shot(p, '07-booked');
-await sql(`update dangoltalk.events set send_at = now(); select dangoltalk.tick();`); await p.reload(); await see(p, '다 보냈어요'); await see(p, '4 / 4명'); await shot(p, '08-sent');
+// 켜 둔 화면은 예약 시각이 다가오면 새로고침 없이 바뀐다
+await p.clock.install(); await p.reload(); await see(p, '예약했어요'); await sql(`update dangoltalk.events set send_at = now(); select dangoltalk.tick();`);
+await p.clock.fastForward('24:00:00'); await p.clock.runFor(11_000); await see(p, '다 보냈어요'); await p.clock.setSystemTime(new Date()); await p.clock.resume(); await p.reload(); await see(p, '다 보냈어요'); await see(p, '4 / 4명'); await shot(p, '08-sent');
 // 명단 손님
 const [t] = await sql(`select key, number from dangoltalk.tickets where listed limit 1`); const g = await person();
 await g.goto(`${base}/e/${t.key}`); await see(g, '시험으로 보낸'); await shot(g, '09-guest'); await tap(g, '쿠폰 받기'); await see(g, '계산할 때 이 화면을'); assert.equal((await g.locator('.num8').innerText()).replace(' ', ''), t.number); await shot(g, '10-coupon');
