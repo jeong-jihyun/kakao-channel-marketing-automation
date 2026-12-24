@@ -19,6 +19,7 @@ const fn = {
   page: (a) => { const s = sends.find((x) => x.code === a.p_code && x.status === 'sent'); return s ? { mode: s.mode, kind: s.kind, title: s.title, body: s.body, shop: s.shopName, coupon: s.coupon, until: new Date(Date.now() + s.days * 864e5 + 324e5).toISOString().slice(0, 10) } : null; },
   take: (a) => { const s = sends.find((x) => x.code === a.p_code) ?? no('NO_COUPON'); let c = coupons.find((x) => x.send === s.id && x.holder === a.p_holder); if (!c) coupons.push(c = { send: s.id, shop: s.shop, holder: a.p_holder, number: String(100000 + coupons.length * 37), usedAt: null, amount: null }); return { number: c.number, usedAt: c.usedAt }; },
   use: (a) => { const c = coupons.find((x) => x.shop === shop(a.p_token) && x.number === a.p_number) ?? no('NO_COUPON'); if (c.usedAt) no('USED'); c.usedAt = new Date().toISOString(); c.amount = a.p_amount; return {}; },
+  trial: (a) => coupons.filter((c) => c.shop === shop(a.p_token) && !c.usedAt).slice(0, 12).map((c) => ({ number: c.number, coupon: sends.find((s) => s.id === c.send).coupon })),
   unuse: (a) => { const c = coupons.find((x) => x.number === a.p_number); c.usedAt = null; c.amount = null; return true; },
 };
 http.createServer(async (q, r) => {

@@ -10,4 +10,4 @@ up KAKAO_CLIENT_ID=x KAKAO_CLIENT_SECRET=y
 for t in sync kakao; do node tests/$t.mjs 2>&1 | head -12; done
 npm run -s check:layout | tail -2
 up KAKAO_CLIENT_ID=
-for t in loop flow; do node tests/$t.mjs 2>&1 | head -12; done
+for t in loop flow fill; do node tests/$t.mjs 2>&1 | head -12; done

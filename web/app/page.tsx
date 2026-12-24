@@ -51,8 +51,8 @@ export default function Home() {
         </section>
         {data.sample && !day && (
           <section className="demo" aria-label="예시 안내">
-            <p><b>예시 메시지예요</b>둘러본 뒤 내 가게로 시작하세요.</p>
-            <Link href="/my#sample" className="btn light">내 가게로 시작</Link>
+            <p><b>예시 메시지예요</b>앱이 어떻게 움직이는지 먼저 보세요.</p>
+            <Link href="/guide" className="btn light">사용 순서 보기</Link>
           </section>
         )}
         {list.length === 0 ? (
@@ -63,9 +63,10 @@ export default function Home() {
           </div>
         ) : (
           <ul className="flow" aria-label="보낼 순서">
-            {list.map((m, i) => <Step key={m.id} m={m} first={i === 0} today={today} future={dated.includes(m)} sends={sends} />)}
+            {list.slice(0, day ? undefined : 6).map((m, i) => <Step key={m.id} m={m} first={i === 0} today={today} future={dated.includes(m)} sends={sends} />)}
           </ul>
         )}
+        {!day && list.length > 6 && <Link href="/messages" className="btn light">보낼 메시지 {list.length}개 모두 보기</Link>}
       </div>
 
       <aside className="stack">
@@ -73,12 +74,14 @@ export default function Home() {
           <div className="h-row"><h2>확인할 일 {todo}</h2></div>
           {todo === 0 ? <p className="quiet">지금은 확인할 일이 없어요.</p> : (
             <ul className="rows">
-              {checks.map((m) => (
+              {checks.slice(0, 4).map((m) => (
                 <li key={m.id}><Link href={`/messages/check?id=${m.id}`}><div><StateBadge state={m.state} /><b>{m.name}</b><small>남은 것: {m.missing.join(', ')}</small></div><ChevronRight size={20} aria-hidden /></Link></li>
               ))}
-              {consents.map(({ b, s }) => (
+              {consents.slice(0, 3).map(({ b, s }) => (
                 <li key={b.id}><Link href="/consent"><div><ConsentBadge status={s} /><b>{b.label}</b><small>{s === 'unknown' ? '언제 동의했는지 기록이 없어요' : `${dateLabel(consentDeadline(b)!)}까지 다시 확인`}</small></div><ChevronRight size={20} aria-hidden /></Link></li>
               ))}
+              {checks.length > 4 && <li><Link href="/messages"><div><b>점검할 메시지 모두 보기</b><small>모두 {checks.length}개</small></div><ChevronRight size={20} aria-hidden /></Link></li>}
+              {consents.length > 3 && <li><Link href="/consent"><div><b>확인할 동의 모두 보기</b><small>모두 {consents.length}묶음</small></div><ChevronRight size={20} aria-hidden /></Link></li>}
               {profile && <li><Link href="/my"><div><b>보내는 사람 정보 적기</b><small>광고 메시지에 넣을 이름과 연락처예요</small></div><ChevronRight size={20} aria-hidden /></Link></li>}
             </ul>
           )}

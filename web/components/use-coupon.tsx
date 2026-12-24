@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronLeft } from 'lucide-react';
 import { parseNumber } from '@/lib/check';
@@ -14,6 +14,9 @@ export function UseCoupon() {
   const [error, setError] = useState<{ at: 'number' | 'amount'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ number: string; amount: number } | null>(null);
+  const [trial, setTrial] = useState<{ number: string; coupon: string }[]>([]);
+  // 시험 번호는 처리할 때마다 줄어든다
+  useEffect(() => { let on = true; fetch('/api/fill').then((r) => r.json()).then((d) => { if (on && Array.isArray(d)) setTrial(d); }).catch(() => {}); return () => { on = false; }; }, [done]);
   const wrong = (at: 'number' | 'amount', text: string) => { setError({ at, text }); document.getElementById(`u-${at}`)?.focus(); };
 
   const submit = async (e: React.FormEvent) => {
@@ -62,6 +65,13 @@ export function UseCoupon() {
             <small id="u-amount-h" className={error?.at === 'amount' ? 'err' : undefined}>{error?.at === 'amount' ? error.text : '쿠폰으로 생긴 매출에 더해져요'}</small>
           </div>
           <div className="form-foot"><button className="btn" type="submit" disabled={busy}>{busy ? '확인하는 중이에요' : '쿠폰 쓰기'}</button></div>
+          {trial.length > 0 && (
+            <section className="trial">
+              <h2>눌러서 써 볼 시험 번호</h2>
+              <p className="note">시험 손님이 받아 둔 쿠폰이에요. 누르면 번호가 들어가요.</p>
+              <ul className="rows">{trial.slice(0, 6).map((t) => <li key={t.number}><button type="button" onClick={() => { setNumber(`${t.number.slice(0, 3)} ${t.number.slice(3)}`); setError(null); document.getElementById('u-amount')?.focus(); }}><div><b>{t.number.slice(0, 3)} {t.number.slice(3)}</b><small>{t.coupon}</small></div></button></li>)}</ul>
+            </section>
+          )}
         </form>
       )}
     </>

@@ -1,6 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { kstDate } from './core.ts';
+import { makeMany, MANY } from './many.ts';
 import { emptyStore, makeSample, sampleStore } from './sample.ts';
 import type { AppData, ConsentBatch, Message, Store, Template } from './types.ts';
 
@@ -118,7 +119,18 @@ export function removeTemplate(id: string): () => void {
 export function clearSample(): boolean {
   const d = read();
   const store = Object.fromEntries(Object.entries(d.store).map(([k, v]) => [k, v === sampleStore[k as keyof Store] ? '' : v])) as unknown as Store;
-  return commit({ ...d, sample: false, touched: true, store, messages: d.messages.filter((m) => !m.sample), consents: d.consents.filter((c) => !c.sample) });
+  return commit({ ...d, sample: false, touched: true, store, messages: d.messages.filter((m) => !m.sample), consents: d.consents.filter((c) => !c.sample), templates: d.templates.filter((t) => !t.id.startsWith(MANY)) });
+}
+/** 앱을 이해하기 쉽게 1년치 시험 데이터를 채운다. 내 기록은 그대로 두고 뒤에 붙인다. */
+export function fillMany(): boolean {
+  const d = read();
+  const today = kstDate(new Date());
+  const s = makeSample(today); const x = makeMany(today);
+  const add = <T extends { id: string }>(mine: T[], more: T[]) => [...mine, ...more.filter((m) => !mine.some((i) => i.id === m.id))];
+  return commit({
+    sample: true, touched: true, store: Object.values(d.store).some(Boolean) ? d.store : sampleStore,
+    messages: add(d.messages, [...s.messages, ...x.messages]), consents: add(d.consents, [...s.consents, ...x.consents]), templates: add(d.templates, x.templates),
+  });
 }
 /** 내 기록은 그대로 두고 예시를 뒤에 붙인다. */
 export function restoreSample(): boolean {

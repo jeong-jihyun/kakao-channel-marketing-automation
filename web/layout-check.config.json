@@ -9,7 +9,8 @@
     "/consent",
     "/results",
     "/my",
-    "/results/coupon"
+    "/results/coupon",
+    "/guide"
   ],
   "sizes": [
     [

@@ -54,6 +54,7 @@ async function ask(url: string, init: RequestInit): Promise<string | null> {
 /** 모두 성공하면 null, 아니면 보여 줄 말을 돌려준다. */
 export const schedule = (m: Message, mode: Mode, sendAt: string | null, shopName: string) =>
   ask('/api/sends', { method: 'POST', body: JSON.stringify({ messageId: m.id, title: m.title, body: m.body, kind: m.kind, mode, sendAt, shopName, coupon: m.coupon ?? null, couponDays: m.couponDays ?? 14 }) });
+export const fillTrial = (shopName: string) => ask('/api/fill', { method: 'POST', body: JSON.stringify({ shopName }) });
 export const useCoupon = (number: string, amount: number) => ask('/api/coupon', { method: 'POST', body: JSON.stringify({ number, amount }) });
 export const undoCoupon = (number: string) => ask(`/api/coupon?number=${number}`, { method: 'DELETE' });
 /** 메시지에 쿠폰을 넣은 뒤에는, 쿠폰 없이 했던 예전 시험을 이어 가지 않는다. */

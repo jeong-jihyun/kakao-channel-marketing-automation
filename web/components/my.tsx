@@ -1,10 +1,12 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { clearSample, restoreSample, saveStore, useAppData } from '@/lib/store';
 import type { Store } from '@/lib/types';
 import { Connect } from './connect';
 import { useSends } from '@/lib/sends';
 import { Account } from './kakao';
+import { FillButton } from './guide';
 import { toast } from './toast';
 import { PageHead } from './ui';
 
@@ -38,10 +40,11 @@ export function My() {
           <section className="panel" id="sample">
             <h2>{data.sample ? '예시 데이터를 보고 있어요' : '내 데이터를 쓰고 있어요'}</h2>
             <p>{data.sample ? '예시 메시지와 손님 수, 매출이 섞여 있어요. 지워도 직접 쓰거나 고친 것은 남아요.' : `${login ? '기록은 서버에 저장돼요.' : '기록은 지금 이 기기에만 저장돼요.'} 예시를 다시 불러와도 내 기록은 그대로 있어요.`}</p>
-            {data.sample
+            <div className="actions gap"><FillButton light />{data.sample
               ? <button type="button" className="btn light" onClick={() => { clearSample(); toast('예시를 지웠어요'); }}>예시 지우고 시작하기</button>
-              : <button type="button" className="btn light" onClick={() => { restoreSample(); toast('예시를 다시 불러왔어요'); }}>예시 다시 보기</button>}
+              : <button type="button" className="btn light" onClick={() => { restoreSample(); toast('예시를 다시 불러왔어요'); }}>예시 다시 보기</button>}</div>
           </section>
+          <section className="panel"><h2>처음이신가요?</h2><p>앱이 움직이는 순서를 예시와 함께 볼 수 있어요.</p><Link className="btn light" href="/guide">사용 순서 보기</Link></section>
           <section className="panel plain">
             <h2>알아 두세요</h2>
             <p>자동 발송은 채널 친구 전체에게 나가요. 손님 전화번호는 받지도 저장하지도 않아요.</p>
