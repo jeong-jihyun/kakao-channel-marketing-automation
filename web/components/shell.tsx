@@ -25,7 +25,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <a className="skip" href="#main">본문으로 건너뛰기</a>
       <nav className="tabs" aria-label="주요 메뉴">
         <Link href="/" className="brand" aria-label="단골톡 첫 화면">
-          <svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill="#FF7565" /><path d="M16 8c5 0 9 3.200 9 7.300s-4 7.300-9 7.300c-.8 0-1.600-.1-2.300-.2L9.500 25v-4.100C8 19.500 7 17.500 7 15.300 7 11.200 11 8 16 8z" fill="#fff" /></svg>
+          <svg viewBox="0 0 32 32" aria-hidden><rect width="32" height="32" rx="9" fill="#F05240" /><path d="M16 8c5 0 9 3.200 9 7.300s-4 7.300-9 7.300c-.8 0-1.600-.1-2.300-.2L9.500 25v-4.100C8 19.500 7 17.500 7 15.300 7 11.200 11 8 16 8z" fill="#fff" /></svg>
           단골톡
         </Link>
         <ul>
