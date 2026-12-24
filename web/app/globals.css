@@ -315,6 +315,10 @@ form > .field:first-child { margin-top: 0; }
 .barcode { max-width: 100%; height: auto; }
 .num8 { font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
 .ticket-card .spent { filter: grayscale(1); opacity: .45; }
+.stamps { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; max-width: 236px; margin: 0; padding: 0; list-style: none; }
+.stamps li { width: 40px; height: 40px; border: 2px solid var(--dot); border-radius: 50%; color: var(--muted); font-size: 14px; line-height: 36px; text-align: center; font-variant-numeric: tabular-nums; }
+.stamps .on { border-color: var(--orange); background: var(--orange); color: var(--ink); font-weight: 700; }
+.stamp-say { margin-bottom: 6px; font-size: 19px; line-height: 1.4; }
 .spent-text { display: grid; padding: 14px 0; } .spent-text b { font-size: 22px; }
 .tpls { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; margin-top: 22px; }
 .tpls .art { border-radius: 14px; border: 1px solid var(--line); }

@@ -1,14 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { benefit, offOf, orderProblem, phoneOf, phonesIn, type Order } from '../lib/event.ts';
+import { benefit, cond, offOf, orderProblem, phoneOf, phonesIn, title, type Order } from '../lib/event.ts';
 import { readText, readXlsx } from '../lib/sheet.ts';
 import { peopleContent, sendPeople, type PeopleJob } from '../lib/sendgo.ts';
 
-const o: Order = { shop: '가', kind: 'won', val: 2000, gift: '', cap: 0, min: 10000, qty: 100, from: '2026-12-24', to: '2027-01-07' };
+const o: Order = { shop: '가', kind: 'won', val: 2000, gift: '', cap: 0, min: 10000, qty: 100, from: '2026-12-24', to: '2027-01-07', need: 0 };
 test('주문의 틀린 칸을 찾는다', () => {
   assert.equal(orderProblem(o, '2026-12-24'), null);
   for (const [x, at] of [[{ shop: ' ' }, 'shop'], [{ val: 0 }, 'val'], [{ kind: 'pct', val: 10, cap: 0 }, 'cap'], [{ kind: 'gift' }, 'gift'], [{ min: 1000 }, 'min'], [{ qty: 10001 }, 'qty'], [{ qty: NaN }, 'qty'], [{ to: '2026-12-01' }, 'to']] as const) assert.equal(orderProblem({ ...o, ...x } as Order, '2026-12-24')?.at, at);
+});
+test('적립식 주문', () => {
+  const s: Order = { ...o, kind: 'gift', val: 0, gift: '커피 1잔', min: 0, need: 10 };
+  assert.equal(orderProblem(s, '2026-12-24'), null); for (const need of [1, 21, NaN, 2.5]) assert.equal(orderProblem({ ...s, need }, '2026-12-24')?.at, 'need');
+  assert.equal(title(s), '10번 오면 커피 1잔 무료'); assert.equal(cond(s), '한 번 올 때 도장 1개'); assert.equal(cond({ ...s, min: 4000 }), '4,000원 이상 살 때마다 도장 1개');
+  assert.match(peopleContent({ shop: '가', title: title(s), head: '', min: 0, to: '2027-01-07', need: 10 }), /한 번 올 때 도장 1개, 2027\.01\.07까지/);
 });
 test('할인 계산', () => {
   assert.equal(offOf(o, 12000), 2000); assert.equal(offOf(o, 1500), 1500);

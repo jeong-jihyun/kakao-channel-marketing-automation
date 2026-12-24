@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
 import { kstDate } from '@/lib/core';
-import { benefit, days, type EventData } from '@/lib/event';
+import { days, title, type EventData } from '@/lib/event';
 import { useEvents } from '@/lib/events';
 import { dayLabel, num, timeLabel } from '@/lib/format';
 
@@ -13,7 +13,7 @@ export function stage(e: EventData, today = kstDate(new Date())): { text: string
   if (e.sendStatus === 'scheduled') return { text: `${dayLabel(e.sendAt!)} ${timeLabel(e.sendAt!)}에 나가요`, step: 'send', tone: 'ok' };
   if (e.sendStatus === 'sending') return { text: '보내는 중이에요', step: 'send', tone: 'ok' };
   if (e.sendStatus === 'failed') return { text: '보내지 못했어요', step: 'send', tone: 'bad' };
-  if (e.sendStatus === 'done' || e.n.taken) return { text: `${num(e.n.taken)}명이 받고 ${num(e.n.used)}장을 썼어요`, step: 'result', tone: 'ok' };
+  if (e.sendStatus === 'done' || e.n.taken) return { text: e.need ? `${num(e.n.taken)}명이 모으고 ${num(e.n.used)}명이 다 썼어요` : `${num(e.n.taken)}명이 받고 ${num(e.n.used)}장을 썼어요`, step: 'result', tone: 'ok' };
   return e.n.listed ? { text: '보낼 때를 정해 주세요', step: 'send', tone: 'warn' } : { text: '명단이나 링크로 뿌릴 차례예요', step: 'people', tone: 'warn' };
 }
 
@@ -32,7 +32,7 @@ export function Events() {
         <ul className="evs">{data.events.map((e) => { const s = stage(e); return (
           <li key={e.id}><Link href={`/event/${e.id}?step=${s.step}`}>
             {e.art ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={`/api/art/${e.code}?v=${e.rev}`} alt="" width={76} height={76} /> : <span className="noart" aria-hidden />}
-            <div><small>{e.shop}</small><b>{benefit(e)}</b><span className={`badge ${s.tone}`}>{s.text}</span><small>{num(e.qty)}장, {days(e)}</small></div><ChevronRight size={20} aria-hidden /></Link></li>); })}</ul>
+            <div><small>{e.shop}</small><b>{title(e)}</b><span className={`badge ${s.tone}`}>{s.text}</span><small>{num(e.qty)}장, {days(e)}</small></div><ChevronRight size={20} aria-hidden /></Link></li>); })}</ul>
       )}
     </>
   );

@@ -6,7 +6,7 @@ import { ChevronLeft } from 'lucide-react';
 import { addDays, kstDate } from '@/lib/core';
 import { parseNumber } from '@/lib/check';
 import { COLORS, draw, drawUpload, loadFont, loadImage, TEMPLATES, toJpeg, type ArtInput } from '@/lib/art';
-import { benefit, cond, days, FAKE_PHONES, feeOf, orderProblem, phoneOf, phonesIn, PRICE, SITE, type EventData, type Fee, type Kind, type Order } from '@/lib/event';
+import { benefit, cond, days, FAKE_PHONES, feeOf, orderProblem, phoneOf, phonesIn, PRICE, SITE, title, type EventData, type Fee, type Kind, type Order } from '@/lib/event';
 import { copy, post, useEvent, useEvents } from '@/lib/events';
 import { dayLabel, num, timeLabel, won } from '@/lib/format';
 import { useSends } from '@/lib/sends';
@@ -45,19 +45,20 @@ const Pick = <T extends string | number>({ label, value, options, onChange, off 
 );
 const Locked = () => <p className="tip">승인이 끝나서 바꿀 수 없어요. 다르게 하려면 새 쿠폰을 만들어 주세요.</p>;
 const Preview = ({ e, children }: { e: EventData; children?: React.ReactNode }) => (
-  <figure className="ticket-card">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/art/${e.code}?v=${e.rev}`} alt={`${e.shop} ${benefit(e)} 쿠폰 그림`} width={720} height={720} /><figcaption>{children ?? <span className="note">여기에 번호와 바코드가 들어가요</span>}<span className="note">{cond(e)}<br />{days(e)}</span></figcaption></figure>
+  <figure className="ticket-card">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/art/${e.code}?v=${e.rev}`} alt={`${e.shop} ${title(e)} 쿠폰 그림`} width={720} height={720} /><figcaption>{children ?? <span className="note">여기에 번호와 바코드가 들어가요</span>}<span className="note">{cond(e)}<br />{days(e)}</span></figcaption></figure>
 );
 
 /* 1. 주문 */
 function OrderStep({ e, reload }: { e: EventData | null; reload: () => Promise<void> }) {
   const router = useRouter(); const list = useEvents(); const today = kstDate(new Date());
-  const [f, setF] = useState(() => ({ shop: e?.shop ?? '', kind: (e?.kind ?? 'won') as Kind, val: e ? String(e.val || '') : '2000', gift: e?.gift ?? '', cap: e?.cap ? String(e.cap) : '5000', min: e ? String(e.min) : '10000', qty: String(e?.qty ?? 100), from: e?.from ?? today, to: e?.to ?? addDays(today, 14) }));
+  const [f, setF] = useState(() => ({ shop: e?.shop ?? '', kind: (e?.kind ?? 'won') as Kind, val: e ? String(e.val || '') : '2000', gift: e?.gift ?? '', cap: e?.cap ? String(e.cap) : '5000', min: e ? String(e.min) : '10000', qty: String(e?.qty ?? 100), from: e?.from ?? today, to: e?.to ?? addDays(today, 14), need: String(e?.need || 10) }));
+  const [stamp, setStamp] = useState(!!e?.need);
   const [bad, setBad] = useState<{ at: string; text: string } | null>(null); const [busy, setBusy] = useState(false);
   const off = !!e?.approvedAt; const set = (k: keyof typeof f) => (v: string) => { setF({ ...f, [k]: v }); setBad(null); };
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     const n = (s: string) => parseNumber(s) ?? NaN;
-    const o: Order = { shop: f.shop.trim(), kind: f.kind, val: f.kind === 'gift' ? 0 : n(f.val), gift: f.kind === 'gift' ? f.gift.trim() : '', cap: f.kind === 'pct' ? n(f.cap) : 0, min: n(f.min || '0'), qty: n(f.qty), from: f.from, to: f.to };
+    const o: Order = { shop: f.shop.trim(), kind: f.kind, val: f.kind === 'gift' ? 0 : n(f.val), gift: f.kind === 'gift' ? f.gift.trim() : '', cap: f.kind === 'pct' ? n(f.cap) : 0, min: n(f.min || '0'), qty: n(f.qty), from: f.from, to: f.to, need: stamp ? n(f.need) : 0 };
     const wrong = orderProblem(o, today);
     if (wrong) { setBad(wrong); document.getElementById(`o-${wrong.at}`)?.focus(); return; }
     setBusy(true); const r = await post<{ id: string }>('/api/event', { do: 'order', id: e?.id, order: o }); setBusy(false);
@@ -73,9 +74,11 @@ function OrderStep({ e, reload }: { e: EventData | null; reload: () => Promise<v
       <div className="step-head"><span className="who">업주가 정해요</span><h1>어떤 쿠폰을 뿌릴까요?</h1></div>
       {off && <Locked />}
       {F('shop', '가게 이름', { max: 20, list: 'shops' })}<datalist id="shops">{list.data?.clients.map((c) => <option key={c.name} value={c.name} />)}</datalist>
-      <fieldset className="field"><legend>혜택</legend><Pick label="혜택" off={off} value={f.kind} options={[['won', '금액 할인'], ['pct', '비율 할인'], ['gift', '무료로 드림']]} onChange={(kind) => { setF({ ...f, kind, val: kind === 'pct' ? '10' : '2000' }); setBad(null); }} /></fieldset>
-      <div className="pair">{f.kind === 'gift' ? F('gift', '무엇을 드릴까요?', { max: 12, hint: '예: 음료 1잔' }) : F('val', '얼마나 깎아 줄까요?', { unit: f.kind === 'won' ? '원' : '%' })}{f.kind === 'pct' && F('cap', '한 번에 최대', { unit: '원', hint: '많이 산 손님에게 너무 깎이지 않게 해요' })}{F('min', '얼마 이상 살 때', { unit: '원', hint: '조건이 없으면 0' })}</div>
-      {F('qty', '몇 장 만들까요?', { unit: '장', hint: '한 장에 번호가 하나씩 들어가요' })}
+      <fieldset className="field"><legend>쿠폰 종류</legend><Pick label="쿠폰 종류" off={off} value={stamp ? 'stamp' : 'once'} options={[['once', '프로모션', '받으면 바로 한 번 써요'], ['stamp', '적립식', '올 때마다 도장을 모아요']]} onChange={(v) => { const s = v === 'stamp'; setStamp(s); setBad(null); if (!e) setF({ ...f, kind: s ? 'gift' : 'won', val: '2000', min: s ? '0' : '10000', to: addDays(f.from || today, s ? 90 : 14) }); }} /></fieldset>
+      {stamp && F('need', '몇 번 오면 드릴까요?', { unit: '번', max: 2, hint: '한 번 올 때 도장 1개예요. 2번부터 20번까지' })}
+      <fieldset className="field"><legend>{stamp ? '다 모으면 드릴 혜택' : '혜택'}</legend><Pick label="혜택" off={off} value={f.kind} options={[['won', '금액 할인'], ['pct', '비율 할인'], ['gift', '무료로 드림']]} onChange={(kind) => { setF({ ...f, kind, val: kind === 'pct' ? '10' : '2000' }); setBad(null); }} /></fieldset>
+      <div className="pair">{f.kind === 'gift' ? F('gift', '무엇을 드릴까요?', { max: 12, hint: '예: 음료 1잔' }) : F('val', '얼마나 깎아 줄까요?', { unit: f.kind === 'won' ? '원' : '%' })}{f.kind === 'pct' && F('cap', '한 번에 최대', { unit: '원', hint: '많이 산 손님에게 너무 깎이지 않게 해요' })}{F('min', stamp ? '얼마 이상 사면 찍을까요?' : '얼마 이상 살 때', { unit: '원', hint: '조건이 없으면 0' })}</div>
+      {F('qty', stamp ? '몇 명에게 줄까요?' : '몇 장 만들까요?', { unit: stamp ? '명' : '장', hint: stamp ? '한 사람이 한 장에 도장을 모아요' : '한 장에 번호가 하나씩 들어가요' })}
       <div className="pair">{F('from', '시작하는 날', { type: 'date' })}{F('to', '끝나는 날', { type: 'date' })}</div>
       {bad?.at === '' && <p className="note bad" role="alert">{bad.text}</p>}
       {!off && <div className="form-foot"><button className="btn" disabled={busy}>{busy ? '저장하고 있어요' : e ? '고치고 디자인으로' : '주문하고 디자인하기'}</button></div>}
@@ -85,16 +88,17 @@ function OrderStep({ e, reload }: { e: EventData | null; reload: () => Promise<v
 
 /* 2. 디자인 */
 function DesignStep({ e, reload, go }: P) {
-  const first = TEMPLATES.find((t) => t.id === e.design?.tpl) ?? TEMPLATES[0];
+  const list = TEMPLATES.filter((t) => e.need || !t.need); const headOf = (t: (typeof TEMPLATES)[number]) => (e.need && !t.need ? `${e.need}번 오면 드려요` : t.head);
+  const first = list.find((t) => t.id === e.design?.tpl) ?? list[0];
   const [mode, setMode] = useState<'tpl' | 'up'>(e.design?.mode ?? 'tpl'); const [tpl, setTpl] = useState(first.id);
-  const [color, setColor] = useState(e.design?.color ?? first.color); const [head, setHead] = useState(e.design ? e.head : first.head);
+  const [color, setColor] = useState(e.design?.color ?? first.color); const [head, setHead] = useState(e.design ? e.head : headOf(first));
   const [img, setImg] = useState<Partial<Record<'photo' | 'logo' | 'up', HTMLImageElement>>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const up = useRef<HTMLCanvasElement>(null);
-  const base = useMemo(() => ({ shop: e.shop, kind: e.kind, val: e.val, gift: e.gift }), [e.shop, e.kind, e.val, e.gift]);
+  const base = useMemo(() => ({ shop: e.shop, kind: e.kind, val: e.val, gift: e.gift, need: e.need }), [e.shop, e.kind, e.val, e.gift, e.need]);
   const input: ArtInput = { ...base, tpl, color, head, photo: img.photo, logo: img.logo };
   useEffect(() => { if (mode === 'up' && img.up && up.current) drawUpload(up.current, img.up); }, [mode, img.up]);
   if (e.approvedAt) return <><div className="step-head"><h1>쿠폰 디자인</h1></div><Locked /><Preview e={e} /></>;
-  const choose = (t: (typeof TEMPLATES)[number]) => { if (TEMPLATES.some((x) => x.head === head) || !head) setHead(t.head); setTpl(t.id); setColor(t.color); };
+  const choose = (t: (typeof TEMPLATES)[number]) => { if (list.some((x) => headOf(x) === head) || !head) setHead(headOf(t)); setTpl(t.id); setColor(t.color); };
   const file = (k: 'photo' | 'logo' | 'up', label: string, hint: string) => (
     <div className="field"><label htmlFor={`d-${k}`}>{label}</label><input id={`d-${k}`} type="file" accept="image/png,image/jpeg,image/webp" onChange={async (x) => { const f = x.target.files?.[0]; if (!f) return; setError(''); try { const i = await loadImage(f); setImg((o) => ({ ...o, [k]: i })); } catch { setError('이 그림은 열 수 없어요. JPG나 PNG로 올려 주세요'); } }} /><small>{hint}</small>
       {img[k] && <button type="button" className="btn text go" onClick={() => { setImg((o) => ({ ...o, [k]: undefined })); (document.getElementById(`d-${k}`) as HTMLInputElement).value = ''; }}>올린 그림 빼기</button>}</div>
@@ -116,14 +120,14 @@ function DesignStep({ e, reload, go }: P) {
         <div className="step-head"><span className="who">업주나 우리가 해요</span><h1>쿠폰 디자인을 정해요</h1><p>템플릿을 고르고 글자만 바꾸면 돼요. 이미 만든 시안이 있으면 그대로 올려도 돼요.</p></div>
         <Pick label="디자인 방법" value={mode} options={[['tpl', '템플릿으로 만들기'], ['up', '시안 올리기']]} onChange={(m) => { setMode(m); setError(''); }} />
         {mode === 'tpl' ? <>
-          <div className="tpls">{TEMPLATES.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tpl} onClick={() => choose(t)}><Art input={t.id === tpl ? input : { ...base, tpl: t.id, color: t.color, head: t.head }} /><b>{t.name}</b><small>{t.when}</small></button>)}</div>
+          <div className="tpls">{list.map((t) => <button key={t.id} type="button" aria-pressed={t.id === tpl} onClick={() => choose(t)}><Art input={t.id === tpl ? input : { ...base, tpl: t.id, color: t.color, head: headOf(t) }} /><b>{t.name}</b><small>{t.when}</small></button>)}</div>
           <fieldset className="field"><legend>색</legend><Pick label="색" value={color} options={COLORS.map((c, i) => [i, c.name])} onChange={setColor} /></fieldset>
           <div className="field"><label htmlFor="d-head">한 줄 문구</label><input id="d-head" maxLength={26} value={head} onChange={(x) => setHead(x.target.value)} /><small>카톡 메시지에도 함께 들어가요</small></div>
           {tpl === 'photo' ? file('photo', '음식 사진', '위쪽을 채워요. 가로로 긴 사진이 좋아요') : tpl !== 'ticket' && file('logo', '가게 로고', '없어도 돼요')}
         </> : <>
           {file('up', '시안 그림', '정사각형, 가로세로 720픽셀 이상을 권해요. 바코드 자리는 비워 두지 않아도 돼요')}
           <div className="field"><label htmlFor="d-head">카톡에 함께 보낼 한 줄</label><input id="d-head" maxLength={26} value={head} onChange={(x) => setHead(x.target.value)} /><small>그림에는 들어가지 않아요</small></div>
-          <p className="tip">그림에 적힌 혜택과 기간이 주문한 내용({benefit(e)}, {days(e)})과 같은지 꼭 확인해 주세요.</p>
+          <p className="tip">그림에 적힌 혜택과 기간이 주문한 내용({title(e)}, {days(e)})과 같은지 꼭 확인해 주세요.</p>
         </>}
         {error && <p className="note bad" role="alert">{error}</p>}
         <div className="form-foot"><button type="button" className="btn" disabled={busy} onClick={save}>{busy ? '그림을 만들고 있어요' : '이 디자인으로 하기'}</button></div>
@@ -134,7 +138,7 @@ function DesignStep({ e, reload, go }: P) {
 }
 
 /* 3. 승인 */
-export const Summary = ({ e }: { e: EventData }) => <dl className="sheet"><div><dt>가게</dt><dd>{e.shop}</dd></div><div><dt>혜택</dt><dd>{benefit(e)}</dd></div><div><dt>조건</dt><dd>{cond(e)}</dd></div><div><dt>장수</dt><dd>{num(e.qty)}장</dd></div><div><dt>기간</dt><dd>{days(e)}</dd></div></dl>;
+export const Summary = ({ e }: { e: EventData }) => <dl className="sheet"><div><dt>가게</dt><dd>{e.shop}</dd></div><div><dt>종류</dt><dd>{e.need ? '적립식' : '프로모션'}</dd></div><div><dt>혜택</dt><dd>{title(e)}</dd></div><div><dt>조건</dt><dd>{cond(e)}</dd></div><div><dt>장수</dt><dd>{num(e.qty)}장</dd></div><div><dt>기간</dt><dd>{days(e)}</dd></div></dl>;
 function ApproveStep({ e, reload, go }: P) {
   const [busy, setBusy] = useState(false); const link = `${SITE}/o/${e.ownerKey}`;
   const act = async (body: object, next?: Step) => { setBusy(true); const r = await post('/api/event', { id: e.id, ...body }); await reload(); setBusy(false); if (!r.ok) toast(r.message); else if (next) go(next); };
@@ -271,7 +275,7 @@ export function Poster({ id }: { id: string }) {
   return (
     <>
       <div className="no-print"><Link href={`/event/${id}?step=people`} className="back"><ChevronLeft size={20} aria-hidden />명단·링크</Link><div className="page-head"><h1>매장 포스터</h1><button type="button" className="btn" onClick={() => window.print()}>인쇄하기</button></div></div>
-      <article className="poster">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/art/${e.code}?v=${e.rev}`} alt={`${e.shop} ${benefit(e)}`} width={720} height={720} /><div><Qr value={`${SITE}/e/${e.code}?s=poster`} label="쿠폰 받는 QR" /><p><b>휴대폰 카메라로 찍으면 쿠폰을 받아요</b>{cond(e)}<br />{days(e)}<br />먼저 받는 {num(e.qty)}분까지</p></div></article>
+      <article className="poster">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/art/${e.code}?v=${e.rev}`} alt={`${e.shop} ${title(e)}`} width={720} height={720} /><div><Qr value={`${SITE}/e/${e.code}?s=poster`} label="쿠폰 받는 QR" /><p><b>휴대폰 카메라로 찍으면 {e.need ? '적립 쿠폰을' : '쿠폰을'} 받아요</b>{cond(e)}<br />{days(e)}<br />먼저 받는 {num(e.qty)}분까지</p></div></article>
     </>
   );
 }

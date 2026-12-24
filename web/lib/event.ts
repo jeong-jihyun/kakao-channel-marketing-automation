@@ -3,9 +3,9 @@ import { num } from './format.ts';
 
 export type Kind = 'won' | 'pct' | 'gift';
 export type Fee = 'event' | 'each';
-export interface Order { shop: string; kind: Kind; val: number; gift: string; cap: number; min: number; qty: number; from: string; to: string }
+export interface Order { shop: string; kind: Kind; val: number; gift: string; cap: number; min: number; qty: number; from: string; to: string; need: number }
 export interface Design { mode: 'tpl' | 'up'; tpl: string; color: number }
-export interface Counts { listed: number; sent: number; failed: number; unknown: number; opened: number; taken: number; used: number; sales: number; off: number; left: number }
+export interface Counts { listed: number; sent: number; failed: number; unknown: number; opened: number; taken: number; used: number; sales: number; off: number; left: number; stamps: number; started: number; full: number }
 export interface EventData extends Order {
   id: string; code: string; rev: number; head: string; design: Design | null; art: boolean; fee: Fee; feeAmount: number;
   approvedAt: string | null; approvedBy: 'app' | 'owner' | null; paidAt: string | null; mode: 'test' | 'real' | null; sendAt: string | null;
@@ -16,8 +16,10 @@ export const SITE = 'https://dangoltalk.vercel.app';
 export const PRICE = { event: 50_000, each: 50 };
 export const feeOf = (fee: Fee, qty: number) => (fee === 'event' ? PRICE.event : qty * PRICE.each);
 export const benefit = (o: Pick<Order, 'kind' | 'val' | 'gift'>) => (o.kind === 'won' ? `${num(o.val)}원 할인` : o.kind === 'pct' ? `${o.val}% 할인` : `${o.gift} 무료`);
+/** 적립식이면 몇 번 오면 되는지까지 */
+export const title = (o: Pick<Order, 'kind' | 'val' | 'gift' | 'need'>) => `${o.need ? `${o.need}번 오면 ` : ''}${benefit(o)}`;
 export const offOf = (o: Pick<Order, 'kind' | 'val' | 'cap'>, pay: number) => (o.kind === 'won' ? Math.min(o.val, pay) : o.kind === 'pct' ? Math.min(Math.floor((pay * o.val) / 100), o.cap) : 0);
-export const cond = (o: { min: number; cap?: number | null; kind?: Kind }) => [o.min ? `${num(o.min)}원 이상 살 때` : '얼마를 사도', o.cap && o.kind !== 'won' && o.kind !== 'gift' ? `최대 ${num(o.cap)}원` : ''].filter(Boolean).join(', ');
+export const cond = (o: { min: number; cap?: number | null; kind?: Kind; need?: number }) => [o.need ? `${o.min ? `${num(o.min)}원 이상 살 때마다` : '한 번 올 때'} 도장 1개` : o.min ? `${num(o.min)}원 이상 살 때` : '얼마를 사도', o.cap && o.kind !== 'won' && o.kind !== 'gift' ? `최대 ${num(o.cap)}원` : ''].filter(Boolean).join(', ');
 export const days = (o: { from: string; to: string }) => `${o.from.replaceAll('-', '.')} ~ ${o.to.replaceAll('-', '.')}`;
 export const SRC: Record<string, string> = { list: '명단 발송', talk: '카톡 링크', text: '문자 링크', poster: '매장 포스터', link: '그 밖의 링크' };
 
@@ -30,7 +32,8 @@ export function orderProblem(o: Order, today: string): { at: keyof Order; text: 
   if (o.kind === 'pct' && !whole(o.cap, 1, 10_000_000)) return { at: 'cap', text: '한 번에 최대 얼마까지 깎아 줄지 적어 주세요' };
   if (o.kind === 'gift' && (!o.gift.trim() || o.gift.trim().length > 12)) return { at: 'gift', text: '드릴 것을 12자까지 적어 주세요. 예: 음료 1잔' };
   if (!whole(o.min, 0, 100_000_000)) return { at: 'min', text: '숫자로 적어 주세요. 조건이 없으면 0이에요' };
-  if (o.kind === 'won' && o.min > 0 && o.val > o.min) return { at: 'min', text: '할인보다 적은 금액이에요. 더 크게 적어 주세요' };
+  if (o.need !== 0 && !whole(o.need, 2, 20)) return { at: 'need', text: '2번부터 20번까지 정할 수 있어요' };
+  if (!o.need && o.kind === 'won' && o.min > 0 && o.val > o.min) return { at: 'min', text: '할인보다 적은 금액이에요. 더 크게 적어 주세요' };
   if (!whole(o.qty, 1, 10_000)) return { at: 'qty', text: '1장부터 10,000장까지 만들 수 있어요' };
   if (!/^\d{4}-\d\d-\d\d$/.test(o.from)) return { at: 'from', text: '시작하는 날을 골라 주세요' };
   if (!/^\d{4}-\d\d-\d\d$/.test(o.to)) return { at: 'to', text: '끝나는 날을 골라 주세요' };

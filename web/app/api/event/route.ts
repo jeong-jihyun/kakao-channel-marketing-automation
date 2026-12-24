@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   try {
     if (b.do === 'order') {
       const o = b.order as Order; const n = (v: unknown) => (typeof v === 'number' ? v : NaN); const s = (v: unknown) => (typeof v === 'string' ? v : '');
-      const clean: Order = { shop: s(o?.shop).trim(), kind: o?.kind, val: o?.kind === 'gift' ? 0 : n(o?.val), gift: o?.kind === 'gift' ? s(o?.gift).trim() : '', cap: o?.kind === 'pct' ? n(o?.cap) : 0, min: n(o?.min), qty: n(o?.qty), from: s(o?.from), to: s(o?.to) };
+      const clean: Order = { shop: s(o?.shop).trim(), kind: o?.kind, val: o?.kind === 'gift' ? 0 : n(o?.val), gift: o?.kind === 'gift' ? s(o?.gift).trim() : '', cap: o?.kind === 'pct' ? n(o?.cap) : 0, min: n(o?.min), qty: n(o?.qty), from: s(o?.from), to: s(o?.to), need: o?.need === undefined ? 0 : n(o.need) };
       const bad = ['won', 'pct', 'gift'].includes(clean.kind) ? orderProblem(clean, kstDate(new Date())) : { text: '혜택을 골라 주세요' };
       if (bad) return fail(400, bad.text);
       return Response.json({ id: await withShop((t) => rpc<string>('ev_put', { p_token: t, p_id: b.id ?? null, p: clean })) });

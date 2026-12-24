@@ -11,6 +11,7 @@ export const COLORS = [
   { name: '노랑', fill: '#ffc93c', point: '#ff7565' },
 ];
 export const TEMPLATES = [
+  { id: 'stamp', name: '도장판', when: '몇 번 오면 되는지 보여요', color: 0, head: '올 때마다 도장 하나씩', need: true },
   { id: 'plain', name: '깔끔한 기본', when: '어디에나 무난해요', color: 0, head: '오랜만이에요, 또 만나요' },
   { id: 'big', name: '숫자 크게', when: '할인을 먼저 보여 줘요', color: 1, head: '이번 행사 동안만 드려요' },
   { id: 'photo', name: '음식 사진', when: '대표 메뉴를 자랑해요', color: 2, head: '새 메뉴가 나왔어요' },
@@ -18,7 +19,7 @@ export const TEMPLATES = [
   { id: 'bowl', name: '그릇 그림', when: '사진이 없어도 돼요', color: 2, head: '따뜻하게 한 그릇 드세요' },
   { id: 'snow', name: '겨울 행사', when: '연말과 추운 날에', color: 0, head: '따뜻한 연말 보내세요' },
 ];
-export interface ArtInput { tpl: string; color: number; head: string; shop: string; kind: Kind; val: number; gift: string; photo?: HTMLImageElement | null; logo?: HTMLImageElement | null }
+export interface ArtInput { tpl: string; color: number; head: string; shop: string; kind: Kind; val: number; gift: string; need: number; photo?: HTMLImageElement | null; logo?: HTMLImageElement | null }
 const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
 /** 나눠 받는 글꼴이라, 그릴 글자를 먼저 불러온다 */
@@ -65,7 +66,11 @@ export function draw(canvas: HTMLCanvasElement, a: ArtInput) {
   const foot = () => { const h = a.head ? text(c, a.head, M, SIZE - M, { size: 38, weight: 500, max: W, color: INK, bottom: true }) + 12 : 0; return h + text(c, b, M, SIZE - M - h, { size: 98, weight: 800, max: W, rows: 2, color: INK, bottom: true }); };
   const dot = (x: number, y: number, r: number, color: string) => { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
   c.fillStyle = '#fff'; c.fillRect(0, 0, SIZE, SIZE);
-  if (a.tpl === 'big') {
+  if (a.tpl === 'stamp') {
+    name(); const n = a.need || 10; const cols = Math.min(n <= 10 ? 5 : 7, n); const cell = Math.min(W / cols, n <= 4 ? 150 : 112); const r = cell * 0.39; const top = 136;
+    for (let i = 0; i < n; i++) { const x = M + cell * (i % cols + 0.5), y = top + cell * (Math.floor(i / cols) + 0.5); const last = i === n - 1; if (last) dot(x, y, r, p.fill); else { c.strokeStyle = '#d3c7c0'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } if (i === 0) dot(x, y, r * 0.62, p.point); if (last) text(c, String(n), x, y - r * 0.6, { size: r, weight: 800, max: cell, color: INK, center: true }); }
+    foot();
+  } else if (a.tpl === 'big') {
     name(); const h = text(c, b, M, 520, { size: 150, weight: 800, max: W, rows: 2, color: INK, bottom: true });
     c.fillStyle = p.fill; c.fillRect(M, 548, W, 26); c.fillStyle = p.point; c.fillRect(M, 520 - h - 34, 96, 14);
     if (a.head) text(c, a.head, M, 606, { size: 44, weight: 700, max: W, color: INK });
