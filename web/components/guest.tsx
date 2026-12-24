@@ -46,7 +46,7 @@ export function Guest({ code, page }: { code: string; page: GuestPage }) {
           <h2>{page.coupon}</h2>
           <p>{dateLabel(page.until)}까지 쓸 수 있어요</p>
           {taken?.usedAt ? <p className="number"><b>사용한 쿠폰</b><small>{dayLabel(taken.usedAt)} {timeLabel(taken.usedAt)}</small></p>
-            : taken ? <p className="number"><small>쿠폰 번호</small><strong>{taken.number.slice(0, 3)} {taken.number.slice(3)}</strong><small>계산할 때 직원에게 보여 주세요</small></p>
+            : taken ? <p className="number"><small>쿠폰 번호</small><strong>{taken.number.slice(0, 3)} {taken.number.slice(3)}</strong><small>계산할 때 보여 주세요</small></p>
             : <div className="actions"><button type="button" className="btn" disabled={busy} onClick={press}>{busy ? '받는 중이에요' : '쿠폰 받기'}</button></div>}
           {error && <p className="note bad" role="alert">{error}</p>}
         </section>

@@ -9,7 +9,7 @@ const errors = []; const watch = (x) => { x.on('pageerror', (e) => errors.push(e
 watch(p);
 const see = (t, q = p) => q.getByText(t, { exact: false }).filter({ visible: true }).first().waitFor({ timeout: 6000 });
 const shot = async (q, n) => { if (process.env.SHOT) { await q.waitForTimeout(300); await q.screenshot({ path: `${process.env.SHOT}/${n}.png` }); } };
-await p.goto(base); await p.getByRole('link', { name: '메시지 쓰기' }).click();
+await p.goto(base + '/messages'); await p.getByRole('link', { name: '메시지 쓰기' }).click();
 await p.getByLabel('제목').fill('크리스마스 케이크 할인'); await p.getByLabel('내용', { exact: true }).fill('오늘부터 사흘 동안 만나요.');
 await p.getByLabel('쿠폰 혜택').fill('케이크 사면 커피 무료'); await p.getByRole('button', { name: '7일 동안' }).click(); await shot(p, '1-write');
 await p.getByRole('button', { name: '저장하고 점검하기' }).click(); await see('보내기 전 점검');

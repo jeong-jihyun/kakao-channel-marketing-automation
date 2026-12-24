@@ -50,7 +50,7 @@ export function Guide() {
   ];
   return (
     <>
-      <PageHead title="이렇게 움직여요">가게가 카카오톡으로 쿠폰을 보내고, 손님이 와서 쓰면 매출로 기록하는 앱이에요.</PageHead>
+      <PageHead title="소식 메시지는 이렇게 움직여요">가게가 카카오톡으로 소식을 보내고, 손님이 와서 쓰면 매출로 기록해요. 업주에게 주문받는 쿠폰은 ‘쿠폰 행사’에서 만들어요.</PageHead>
       {!full && (
         <section className="box account">
           <h2>데이터를 채우고 보면 더 쉬워요</h2>

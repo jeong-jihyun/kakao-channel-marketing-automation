@@ -31,9 +31,10 @@ export function Messages() {
 
   return (
     <>
-      <PageHead title="메시지" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
+      <PageHead title="소식 메시지" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
         쓰고 점검해서 예약하면 정한 시각에 저절로 나가요.
       </PageHead>
+      <nav className="actions sub-nav" aria-label="소식 메뉴"><Link className="btn text go" href="/consent">동의 기록</Link><Link className="btn text go" href="/results">소식 성과</Link><Link className="btn text go" href="/guide">사용 순서</Link></nav>
       <Segment label="메시지 골라 보기" value={filter} onChange={setFilter}
         options={[['all', `전체 ${n('all')}`], ['todo', `쓰는 중 ${n('todo')}`], ['ready', `준비 ${n('ready')}`], ['sent', `보냄 ${n('sent')}`]]} />
       {list.length === 0 ? <Empty title="메시지가 없어요">새 메시지를 쓰면 여기에 모여요.</Empty> : (

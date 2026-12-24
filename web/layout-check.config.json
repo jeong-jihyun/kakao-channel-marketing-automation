@@ -2,6 +2,8 @@
   "base": "http://localhost:3000",
   "pages": [
     "/",
+    "/event/new",
+    "/till",
     "/messages",
     "/messages/write",
     "/messages/check?id=s2",

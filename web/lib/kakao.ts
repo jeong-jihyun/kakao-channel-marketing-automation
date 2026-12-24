@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import type { SendResult } from './sendgo.ts';
 
 type Fetch = typeof fetch;
-export interface MyTalk { title: string; body: string; coupon: string | null; code: string }
+export interface MyTalk { title: string; body: string; coupon: string | null; code: string; link?: string | null; image?: string | null }
 interface Tokens { access: string; refresh: string | null; scope: string }
 const SITE = 'https://dangoltalk.vercel.app';
 export const TEXT_MAX = 200;
@@ -48,12 +48,16 @@ export async function sendToMe(refresh: string, m: MyTalk, f: Fetch = fetch): Pr
   let t: Tokens;
   try { t = await token(f, { grant_type: 'refresh_token', refresh_token: refresh }); }
   catch (e) { return fail(e instanceof KakaoError && e.status >= 400 && e.status < 500 && e.status !== 429 ? 'KAKAO_LOGIN' : 'KAKAO_DOWN'); }
-  const url = `${SITE}/c/${m.code}`;
+  const url = SITE + (m.link ?? `/c/${m.code}`);
   const link = { web_url: url, mobile_web_url: url };
+  // 쿠폰 행사는 그림이 있는 틀로 보낸다
+  const template = m.image
+    ? { object_type: 'feed', content: { title: m.title, description: m.body, image_url: SITE + m.image, image_width: 720, image_height: 720, link }, buttons: [{ title: '쿠폰 받기', link }] }
+    : { object_type: 'text', text: talkText(m), link, button_title: m.coupon ? '쿠폰 받기' : '자세히 보기' };
   try {
     const res = await f('https://kapi.kakao.com/v2/api/talk/memo/default/send', {
       method: 'POST', headers: { Authorization: `Bearer ${t.access}` }, signal: AbortSignal.timeout(10_000),
-      body: new URLSearchParams({ template_object: JSON.stringify({ object_type: 'text', text: talkText(m), link, button_title: m.coupon ? '쿠폰 받기' : '자세히 보기' }) }),
+      body: new URLSearchParams({ template_object: JSON.stringify(template) }),
     });
     const d = await res.json().catch(() => ({}));
     if (res.ok && d.result_code === 0) return { status: 'sent', providerId: null, error: null, refresh: t.refresh };
