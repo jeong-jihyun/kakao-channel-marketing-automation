@@ -31,7 +31,7 @@ export function Messages() {
 
   return (
     <>
-      <PageHead title="소식 메시지" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
+      <PageHead title="소식 메시지" art="news" action={<Link href="/messages/write" className="btn"><Plus size={19} aria-hidden />메시지 쓰기</Link>}>
         쓰고 점검해서 예약하면 정한 시각에 저절로 나가요.
       </PageHead>
       <nav className="actions sub-nav" aria-label="소식 메뉴"><Link className="btn text go" href="/consent">동의 기록</Link><Link className="btn text go" href="/results">소식 성과</Link><Link className="btn text go" href="/guide">사용 순서</Link></nav>

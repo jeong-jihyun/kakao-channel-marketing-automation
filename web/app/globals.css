@@ -40,6 +40,9 @@ main:has(.cols, .master) { max-width: var(--w-wide); }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; margin-bottom: 20px; }
 .page-head p { font-size: 14px; color: var(--muted); }
 .page-head h1 + p { margin-top: 4px; }
+.with-art { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.with-art img { display: block; width: clamp(116px, 38vw, 236px); height: auto; }
+.with-art .btn { margin-top: 14px; }
 .back { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: -10px 0 4px -6px; font-size: 14px; font-weight: 600; color: var(--mid); }
 .cols { display: grid; gap: 28px; }
 .cols > *, .stack > * { min-width: 0; }

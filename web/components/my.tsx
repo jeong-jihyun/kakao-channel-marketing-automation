@@ -31,7 +31,7 @@ export function My() {
   const { login } = useSends();
   return (
     <>
-      <PageHead title="마이">메시지에 들어갈 가게 정보를 적어 두세요.</PageHead>
+      <PageHead title="마이" art="my">메시지에 들어갈 가게 정보를 적어 두세요.</PageHead>
       <Account />
       <div className="cols">
         <StoreForm key={JSON.stringify(data.store)} store={data.store} />

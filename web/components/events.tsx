@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { ChevronRight, Plus } from 'lucide-react';
+import { PageHead } from './ui';
 import { kstDate } from '@/lib/core';
 import { days, title, type EventData } from '@/lib/event';
 import { useEvents } from '@/lib/events';
@@ -22,7 +23,7 @@ export function Events() {
   if (!data) return error ? <div className="empty"><b>불러오지 못했어요</b><p>{error}</p></div> : <div className="loading" role="status"><span className="sr">불러오는 중</span><i /><i /></div>;
   return (
     <>
-      <div className="page-head"><div><h1>쿠폰 행사</h1><p>한 번 정해 두면 카카오톡으로 저절로 나가요.</p></div>{data.events.length > 0 && <Link href="/event/new" className="btn"><Plus size={18} aria-hidden />새 쿠폰</Link>}</div>
+      <PageHead title="쿠폰 행사" art="coupon" action={data.events.length > 0 && <Link href="/event/new" className="btn"><Plus size={18} aria-hidden />새 쿠폰</Link>}>한 번 정해 두면 카카오톡으로 저절로 나가요.</PageHead>
       {data.events.length === 0 ? (
         <>
           <div className="box"><h2>첫 쿠폰을 만들어 보세요</h2><p>혜택과 장수만 정하면 번호, 바코드, 링크까지 저절로 만들어요.</p><div className="actions"><Link href="/event/new" className="btn">쿠폰 주문하기</Link></div></div>

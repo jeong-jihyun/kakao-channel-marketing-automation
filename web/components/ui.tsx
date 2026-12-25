@@ -25,7 +25,10 @@ const CONSENT: Record<ConsentStatus, [Tone, string]> = {
 export const ConsentBadge = ({ status }: { status: ConsentStatus }) =>
   <Badge tone={CONSENT[status][0]} unknown={status === 'unknown'}>{CONSENT[status][1]}</Badge>;
 
-export function PageHead({ title, children, action }: { title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+export function PageHead({ title, children, action, art }: { title: string; children?: React.ReactNode; action?: React.ReactNode; /** 메뉴 첫 화면의 그림: public/title 의 파일 이름 */ art?: 'coupon' | 'till' | 'news' | 'my' }) {
+  // 그림은 꾸밈이라 화면 읽기 프로그램에는 읽히지 않는다
+  // eslint-disable-next-line @next/next/no-img-element
+  if (art) return <div className="page-head with-art"><div><h1>{title}</h1>{children && <p>{children}</p>}{action}</div><img src={`/title/${art}.webp`} alt="" width={570} height={350} /></div>;
   return <div className="page-head"><div><h1>{title}</h1>{children && <p>{children}</p>}</div>{action}</div>;
 }
 
